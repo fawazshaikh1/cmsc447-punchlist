@@ -47,6 +47,11 @@ import { HttpTrashRepository } from '../infrastructure/reversals/HttpTrashReposi
 import { HttpIssueRepository } from '../infrastructure/reversals/HttpIssueRepository';
 import { HttpItemPhotoRepository } from '../infrastructure/itemphotos/HttpItemPhotoRepository';
 import { HttpRevisionRepository } from '../infrastructure/revisions/HttpRevisionRepository';
+import { OfflineMode } from '../domain/offline';
+import { IndexedDbOfflineStore } from '../infrastructure/offline/IndexedDbOfflineStore';
+import { WebLocksSyncLock } from '../infrastructure/offline/WebLocksSyncLock';
+import { HttpServerProbe } from '../infrastructure/offline/HttpServerProbe';
+import { ServiceWorkerAppShell } from '../infrastructure/offline/ServiceWorkerAppShell';
 
 /**
  * ===========================================================================
@@ -129,12 +134,7 @@ export function ServiceContainer({
     // with their history left on one tablet would split the audit trail from
     // the thing it describes.
     const api = import.meta.env?.VITE_API_BASE;
-    const stores = api ? serverStores(api) : browserStores();
-    const repo = repository ?? stores.annotations;
-    const exports_ = exportHistory ?? stores.exports;
-    const log = changeLog ?? stores.changeLog;
     const ids = new CryptoIdGenerator();
-    const annotations = new AnnotationService(repo, ids);
 
     // WHO IS WORKING. In server mode, the signed-in person on the project they
     // opened — presentation/session sets the project once it is chosen. In
@@ -143,23 +143,38 @@ export function ServiceContainer({
     // already asks this and every record already stores the answer.
     const who = identity ?? (api ? new SessionIdentityProvider(api) : new StaticIdentityProvider());
 
+    // WORKING OFFLINE (SCRUM-59). In server mode every store that holds the
+    // person's work is wrapped once more — as it is already wrapped for the
+    // one-time upload — so a change made with no connection is kept on this
+    // device and sent when the server answers, and what was opened before
+    // opens again. Nothing that uses the stores knows. See domain/offline.
+    const offline = api
+      ? new OfflineMode({
+          store: new IndexedDbOfflineStore(),
+          identity: who,
+          ids,
+          probe: new HttpServerProbe(api),
+          lock: new WebLocksSyncLock(),
+          shell: new ServiceWorkerAppShell('/sw.js'),
+        })
+      : null;
+
+    const stores = api ? serverStores(api, offline) : browserStores();
+    const repo = repository ?? stores.annotations;
+    const exports_ = exportHistory ?? stores.exports;
+    const log = changeLog ?? stores.changeLog;
+    const annotations = new AnnotationService(repo, ids);
+
     // WHERE PHOTOGRAPHS LIVE. A separate store from annotations because the two
     // have nothing in common operationally — see MediaStore. On the server in
     // server mode (SCRUM-45), filed under the open project, with photos this
     // browser took earlier uploaded the first time they are shown; in this
     // browser otherwise.
-    const media =
-      mediaStore ??
-      (api
-        ? new UploadingMediaStore(
-            new HttpMediaStore(api, { projectOf: () => who.projectId ?? null }),
-            new IndexedDbMediaStore(),
-          )
-        : new IndexedDbMediaStore());
+    const media = mediaStore ?? (api ? serverMedia(api, who, offline) : new IndexedDbMediaStore());
     const imageProcessor = new CanvasImageProcessor();
     // Photos attached to punch items (SCRUM-88): in the panels, and on each
     // item's page in the issued PDF. Server mode only.
-    const itemPhotos = api ? new HttpItemPhotoRepository(api) : null;
+    const itemPhotos = api ? offline.itemPhotos(new HttpItemPhotoRepository(api)) : null;
 
     // Object URLs, created once per photo and revoked together. Held here
     // rather than per component so the same photo on the sheet and in the
@@ -211,7 +226,7 @@ export function ServiceContainer({
       // Signing in and choosing a project. Null in browser mode, which is how
       // presentation/session knows there is nothing to sign in to.
       accounts: api ? new HttpAccountRepository(api) : null,
-      projects: api ? new HttpProjectRepository(api) : null,
+      projects: api ? offline.projects(new HttpProjectRepository(api)) : null,
       // The project's drawings, opened from any device (FR-10). Server mode only.
       library: api ? new HttpDrawingLibrary(api) : null,
       // What each sheet is called — "A-101 · LEVEL 1 FLOOR PLAN" — kept with
@@ -223,12 +238,15 @@ export function ServiceContainer({
       // across sheets (spec 6). Server mode only, like the tab itself.
       tasks: api ? new HttpTaskRepository(api) : null,
       // Comments and replies, and each person's starred sheets (spec 7).
-      comments: api ? new HttpCommentRepository(api) : null,
+      comments: api ? offline.comments(new HttpCommentRepository(api)) : null,
       bookmarks: api ? new HttpBookmarkRepository(api) : null,
       // What admins can put right (spec 8): deleted markups, and voiding an issue.
       trash: api ? new HttpTrashRepository(api) : null,
       issues: api ? new HttpIssueRepository(api) : null,
       itemPhotos,
+      // What is waiting to sync, what was not applied, and syncing it (SCRUM-87).
+      // Null in browser mode, where nothing is ever waiting for a server.
+      offline,
       // Which drawing replaces which (SCRUM-90).
       revisions: api ? new HttpRevisionRepository(api) : null,
       // Both read directly by the editor hook. Exposed because they are domain
@@ -301,12 +319,14 @@ function browserStores() {
 
 /**
  * The Go API, wrapped so that whatever this browser saved before server mode
- * existed is uploaded the first time each sheet or document is used. Nothing
- * that reads these stores knows the upload happens — see domain/upload.
+ * existed is uploaded the first time each sheet or document is used, and so
+ * that work goes on with no connection. Nothing that reads these stores knows
+ * either happens — see domain/upload and domain/offline.
  *
  * @param {string} api Base URL, e.g. '/api'.
+ * @param {OfflineMode} offline
  */
-function serverStores(api) {
+function serverStores(api, offline) {
   const server = {
     annotations: new HttpAnnotationRepository(api),
     changeLog: new HttpChangeLogRepository(api),
@@ -319,8 +339,22 @@ function serverStores(api) {
   });
 
   return {
-    annotations: new UploadingAnnotationRepository(server.annotations, uploads),
-    changeLog: new UploadingChangeLogRepository(server.changeLog, uploads),
-    exports: new UploadingExportHistoryRepository(server.exports, uploads),
+    annotations: offline.annotations(new UploadingAnnotationRepository(server.annotations, uploads)),
+    changeLog: offline.changeLog(new UploadingChangeLogRepository(server.changeLog, uploads)),
+    exports: offline.exportHistory(new UploadingExportHistoryRepository(server.exports, uploads)),
   };
+}
+
+/**
+ * Photos on the server (SCRUM-45), shown from this browser when the server
+ * does not answer, and kept here to be uploaded when taken offline.
+ *
+ * @param {string} api
+ * @param {import('../domain/ports/IdentityProvider').IdentityProvider} who
+ * @param {OfflineMode} offline
+ */
+function serverMedia(api, who, offline) {
+  const server = new HttpMediaStore(api, { projectOf: () => who.projectId ?? null });
+  const local = new IndexedDbMediaStore();
+  return offline.media(new UploadingMediaStore(server, local), { server, local });
 }

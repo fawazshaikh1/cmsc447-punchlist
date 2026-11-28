@@ -924,6 +924,61 @@ drawing's next revision; and moving open items onto it.
 `npm run verify -- item-photos`, `npm run verify -- revisions`, and `go test`
 (`item_photos_test.go`, `revisions_test.go`).
 
+## Working offline (SCRUM-59)
+
+Basements and stairwells have no signal (D9). In server mode a change made
+with no connection is kept on this device and sent when the server answers;
+what was opened before opens again; and where someone else changed, deleted
+or issued an item meanwhile, the server's copy wins and the person is told
+(FR-7.1 to 7.3). Design: `docs/design/2026-11-28-offline-mode-design.md`.
+
+| Piece | What it does |
+|---|---|
+| `public/sw.js` | the service worker: the app itself, and the last answer to each read, for when the network fails. Deliberately dumb — it decides nothing about the work |
+| `domain/offline/OfflineWork` | the one policy every offline store follows: send it, or queue it if nothing answers (or if anything is already waiting, so order holds); read it, keep a copy, answer from the copy when nothing answers; lay the waiting changes over what is read |
+| `domain/offline/Offline*Repository`, `OfflineMediaStore` | decorators around the server stores for markups, history, export history, the project's items, comments, an item's photos and photo bytes — wired in `ServiceContainer` exactly where the one-time upload's are |
+| `domain/offline/PendingChange`, `OfflineQueue` | a waiting change — who, when, where, and for a markup the item before and after — kept one key per change in an `OfflineStore` (IndexedDB) |
+| `domain/offline/SyncService`, `SyncRun` | replays the queue oldest first, one tab at a time (`SyncLock`, Web Locks); each store replays its own kinds (`static REPLAYS`, `replay`) |
+| `domain/offline/Conflict`, `OfflineStatus` | what the server's copy won against, and why; what the top bar shows |
+| `presentation/offline` | `SyncStatus` in the top bar, `SyncPanel`, and `useSyncStatus`, which drives syncing |
+
+- **Server wins, per item.** A waiting markup change is applied only if the
+  server still has the item exactly as the change was made from (`base`,
+  compared canonically — Postgres reorders `jsonb` keys) and has not issued
+  it since; the server does not check seals on a write, so this does. If the
+  server already shows the result, it counts as done, which makes a retry
+  harmless. Otherwise it is a conflict, and every later change to the same
+  item is folded into it, its history entries dropped.
+- **Order holds.** While anything of the person's waits, new changes queue
+  behind it even with the server back, so an edit never overtakes the item it
+  edits.
+- **Replays keep their ids and times.** Comments and item photos are sent with
+  the id and time they were made with (the only edits to existing adapters:
+  `HttpCommentRepository.post`, `HttpItemPhotoRepository.add`, and the project
+  a photo upload is filed under, `HttpMediaStore.upload`), so the server's
+  "repeated id is ignored" makes a retry safe and history says when the work
+  was done.
+- **Issuing waits for the server.** An issue is refused offline, and while
+  anything made offline is still waiting, so a PDF never shows what the
+  server has not got — and never locks an item someone edited meanwhile.
+- **"Unreachable" is a type.** `HttpJsonClient` throws `ServerUnreachableError`
+  when nothing answers (or a proxy answers 502/503/504), with the same words
+  as before; a refusal is an answer, and is never queued.
+- **Each person's queue is their own**, and signing in, out or a 401 empties
+  the worker's cached answers, so the next person on a shared iPad never
+  sees them.
+- **Syncing is driven by the page** — iPad Safari has no Background Sync:
+  when the browser says it is online, every 15 seconds while anything waits
+  or the server is away, and on **Sync now**. A sync that changed anything is
+  followed by the same re-read as coming back to the tab (see Staying
+  current), so the screens show the server's version.
+
+`npm run verify -- offline` (35 checks). In the browser, with the API stopped:
+a pin added and edited, the page reloaded and the drawing reopened from this
+device, then the API restarted — the new pin synced with its history's own
+times, and an edit to a pin changed in the meantime was listed as not
+applied, with the office's version kept.
+
 ## Staying current
 
 With a team on one server, the open sheet is re-read — markups, who last
@@ -941,6 +996,9 @@ skipping every test.
 ## Directory map
 
 ```
+web/public/sw.js               the service worker: the app, and the last answer
+                               to each read, kept for working offline
+
 web/src/
   domain/                      TIER 2 — imports nothing
     support/contracts.js       enforceContract / assertInstanceOf — read first
@@ -972,8 +1030,9 @@ web/src/
                                SheetNameDetector, TaskRepository,
                                CommentRepository, BookmarkRepository,
                                TrashRepository, IssueRepository,
-                               ItemPhotoRepository, RevisionRepository — all
-                               CONTRACTS
+                               ItemPhotoRepository, RevisionRepository,
+                               OfflineStore, SyncLock, ServerProbe,
+                               AppShell — all CONTRACTS
     documents/                 sheetNames — how a sheet is named, and read back
     tasks/                     the Tasks tab's rows, sorts, groups and CSV
     comments/                  Comment, threadsOf — a task's conversation
@@ -991,6 +1050,9 @@ web/src/
     upload/                    browser work reaching the server: markups,
                                history, exports (BrowserUploadService) and
                                photos (UploadingMediaStore)
+    offline/                   working with no connection: the offline
+                               decorators, the queue, syncing (server wins)
+                               and the status the top bar shows
     projects/                  SheetScope (a sheet's project, in its id),
                                Project, Member, ProjectRole
     library/                   LibraryDrawing, who may change a project's
@@ -1020,6 +1082,8 @@ web/src/
     reversals/                 HttpTrashRepository, HttpIssueRepository
     itemphotos/                HttpItemPhotoRepository — an item's photos
     revisions/                 HttpRevisionRepository — which set replaced which
+    offline/                   IndexedDbOfflineStore, WebLocksSyncLock,
+                               HttpServerProbe, ServiceWorkerAppShell
 
   presentation/                TIER 1 — React
     ServiceContainer.jsx       COMPOSITION ROOT — the only wiring file
@@ -1038,6 +1102,7 @@ web/src/
     itemphotos/                an item's photos, in the side and task panels
     revisions/                 Rev N badges, Upload revision, carrying items
                                forward
+    offline/                   the top bar's sync status and what is waiting
     punchlist/                 the punch list view and its loader
     library/                   the project's drawings: the list, the top-bar
                                dialog, opening from disk or from the server
@@ -1054,7 +1119,7 @@ web/src/
       useAutoFocus.js          focus that survives the gesture that opened it
 
 web/scripts/
-  verify-all.mjs               npm run verify — runs every verify-*.mjs (26
+  verify-all.mjs               npm run verify — runs every verify-*.mjs (27
                                suites); `npm run verify -- photos` runs one
   verify-*.mjs                 one suite per behaviour, no framework
 
