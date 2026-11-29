@@ -1,0 +1,53 @@
+# End-to-end tests against the real Go API and Postgres (SCRUM-75): one path
+# through each feature that only exists with the server. The browser-mode
+# tests stay in pin-export.yml.
+name: End to end, with the server
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server-e2e:
+    name: App and API — end to end
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: dev
+          POSTGRES_DB: punchlist_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      E2E_DATABASE_URL: postgres://postgres:dev@localhost:5432/punchlist_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The server applies its own tables at startup, on top of this base.
+      - run: psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -q -f backend/schema.sql
+      - run: npm ci
+        working-directory: web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: npx playwright test -c playwright.server.config.js
+        working-directory: web

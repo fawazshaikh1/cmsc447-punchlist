@@ -54,7 +54,7 @@ easy to write.
 | **Pinch-zoom and two-finger pan** | **Done** | `verify -- pinch`; synthetic touch in the browser — a real iPad is SCRUM-38 |
 | **Overdue items flagged** | **Done** | Sheet + panel + list; `verify -- flags` |
 | **Returned working copy opens as its drawing** | **Done** | Markups come back live, as the same items; `verify -- working` |
-| **Checks on every pull request** | **Done** | GitHub Actions: verify, lint, build, `go test -race` against Postgres |
+| **Checks on every pull request** | **Done** | GitHub Actions: verify, lint, build, `go test -race` against Postgres; end to end in the browser alone, and against the API and Postgres — one path through each Sprint 3 feature (SCRUM-75) |
 | **Go API persistence** | **Done** | Markups, change history and exports in Postgres (SCRUM-39, 40, 41); the sheet keeps up with teammates |
 | Offline sync | Not started | Sprint 3 |
 | **Drawings stored on the server** | **Done** | Each project keeps its PDFs; an admin's drawing is saved when opened, anyone on the project opens it from **Drawings** on any device. `go test` (4 tests), `verify -- library`, browser: second user opened it with every markup |
@@ -144,6 +144,28 @@ embedded font (~300KB per export) — a deliberate Sprint 3 decision.
 ---
 
 ## Session log
+
+### 2026-11-29 — end to end with the server (SCRUM-75), and a Bookmarks fix
+
+- **One path through each feature, against the real API (SCRUM-75).** The
+  end-to-end tests ran in browser mode only, where none of Sprint 3's features
+  exist. A second Playwright config starts the Go API on a fresh database and
+  the app in server mode, and six tests walk the features through the screens
+  a person uses: a task made off the drawings, in the list and its CSV; a
+  comment and its reply, still there after a reload; a starred sheet, and
+  "a201" finding A-201; a task closed, sent back with a reason and deleted,
+  then restored from Recently deleted; a photo on an item, on that item's own
+  page in the issued PDF; and an item carried to a revised set, flagged, then
+  confirmed. Each signs up its own admin through the API, so no test depends
+  on another. CI runs them on every pull request (`server-e2e.yml`).
+- **Bookmarks results hidden under the side panel.** Found by the new test: with
+  the side panel open, the sheets the Bookmarks search found sat beneath it,
+  and the lower ones could not be tapped — the top bar is its own stacking
+  context, beneath the panel. The list is now portalled to the end of the page
+  and placed under its button, as the session menu is.
+
+Verified: the six paths pass locally in Chrome against the Go API and Postgres;
+26 suites, lint, build.
 
 ### 2026-11-24 — photos on items, revisions, carrying items forward (SCRUM-88, 90, 91)
 
