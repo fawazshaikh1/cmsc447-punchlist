@@ -1,4 +1,5 @@
 import { PHOTO_KIND } from '../../../domain/annotations';
+import { toDrawable } from '../../../domain/annotations/geometry/pinLabel';
 import { PdfWriterRegistry } from '../PdfWriterRegistry';
 import {
   appendAnnotation,
@@ -136,7 +137,9 @@ PdfWriterRegistry.register(PHOTO_KIND, async (photo, { pdfDoc, page, author, fon
       // leaves room for descenders without the text drifting away from the
       // photo it belongs to.
       `${num(bounds.left + 2)} ${num(bounds.bottom - captionBand + captionSize * 0.55)} Td`,
-      `(${escapeLiteral(truncate(caption, bounds.width, captionSize, font))}) Tj`,
+      // What the font can draw, before it is measured: pdf-lib THROWS on a
+      // character outside WinAnsi, and a ✓ in a caption failed the whole export.
+      `(${escapeLiteral(truncate(toDrawable(caption), bounds.width, captionSize, font))}) Tj`,
       'ET',
     );
   }
@@ -204,5 +207,7 @@ function truncate(value, widthPts, size, font) {
  * user's caption would unbalance the stream and break the whole page.
  */
 function escapeLiteral(value) {
-  return value.replace(/[\\()]/g, (character) => `\\${character}`).replace(/[^\x20-\x7E]/g, '-');
+  // Already drawable (toDrawable): its Latin-1 half is written byte for byte,
+  // so "Façade" prints as typed rather than "Fa-ade".
+  return value.replace(/[\\()]/g, (character) => `\\${character}`).replace(/[^\x20-\x7E\xA1-\xFF]/gu, '?');
 }

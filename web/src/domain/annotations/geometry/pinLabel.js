@@ -154,9 +154,17 @@ export function layoutPinLabel({ description, status, measure }) {
  * has to show what the export will contain.
  *
  * Accented Latin survives: WinAnsi covers U+00A0–U+00FF, so a name or a
- * material with a diacritic is drawn properly rather than mangled.
+ * material with a diacritic is drawn properly rather than mangled. Anything
+ * else is one "?" per character — an emoji is one character, though it is two
+ * UTF-16 units, hence the `u` flag.
+ *
+ * Exported because a photo's caption is drawn in the same font and is bound by
+ * the same rule (photoWriter).
+ *
+ * @param {unknown} value
+ * @returns {string}
  */
-function toDrawable(value) {
+export function toDrawable(value) {
   return String(value ?? '')
     .replace(/[‘’‚‛]/g, "'")
     .replace(/[“”„‟]/g, '"')
@@ -164,7 +172,7 @@ function toDrawable(value) {
     .replace(/…/g, '...')
     .replace(/[   ]/g, ' ')
     // eslint-disable-next-line no-control-regex
-    .replace(/[^\x20-\x7E\xA1-\xFF]/g, '?');
+    .replace(/[^\x20-\x7E\xA1-\xFF]/gu, '?');
 }
 
 /**
