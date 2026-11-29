@@ -973,7 +973,10 @@ or issued an item meanwhile, the server's copy wins and the person is told
   followed by the same re-read as coming back to the tab (see Staying
   current), so the screens show the server's version.
 
-`npm run verify -- offline` (35 checks). In the browser, with the API stopped:
+`npm run verify -- offline` (35 checks), and end to end in
+`web/e2e-server/offline.spec.js`: the connection cut with Playwright, a pin
+placed, shown as waiting, and found on the server once it is back. In the
+browser by hand, with the API stopped:
 a pin added and edited, the page reloaded and the drawing reopened from this
 device, then the API restarted — the new pin synced with its history's own
 times, and an edit to a pin changed in the meantime was listed as not
