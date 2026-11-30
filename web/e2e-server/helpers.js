@@ -54,6 +54,18 @@ export async function placePin(page, description, position = { x: 120, y: 120 })
   await expect(details(page)).toHaveValue(description);
 }
 
+/**
+ * Selects the pin at `position` once it is on the sheet. The sheet takes the
+ * tap and finds the markup under it, so the tap goes to the spot — but only
+ * after the pin's marker ("Punch item 1: …") is drawn: on a slow machine a tap
+ * straight after a load or a move landed on an empty spot.
+ */
+export async function selectPin(page, description, position) {
+  await expect(page.getByRole('button', { name: new RegExp(`^Punch item \\d+: ${description}`) })).toBeVisible();
+  await page.locator('.sheet-frame svg[viewBox]').first().click({ position });
+  await expect(details(page)).toHaveValue(description);
+}
+
 /** The selected item's description in the side panel. */
 export const details = (page) => page.getByRole('complementary').getByRole('textbox', { name: 'Description', exact: true });
 

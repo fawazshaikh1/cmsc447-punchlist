@@ -996,6 +996,19 @@ the server's `go vet` and `go test -race` against a Postgres 17 service. In CI a
 unreachable test database fails the run (`REQUIRE_TEST_DATABASE`) instead of
 skipping every test.
 
+Two end-to-end jobs drive the real app in Chromium with Playwright:
+
+- `pin-export.yml` — `web/e2e/`, in browser mode: a pin reaches the exported
+  PDF, and keys in a drop-down leave the selected markup alone.
+- `server-e2e.yml` — `web/e2e-server/` (SCRUM-75), against the Go API and a
+  fresh Postgres: one path through each feature that needs the server — the
+  Tasks tab and its CSV, a comment and its reply surviving a reload, a starred
+  sheet and finding one by number, sending a task back and restoring a deleted
+  one, an item's photo on its page in the issued PDF, and carrying an item to
+  a revised set. Each test signs up its own admin and starts its own project
+  through the API, so the tests never share data and the database is never
+  reset. `playwright.server.config.js` starts both servers.
+
 ## Directory map
 
 ```
@@ -1120,6 +1133,9 @@ web/src/
       SealingNotice.jsx        the wording used to explain permanence
       useBackdropDismiss.js    a backdrop click only counts if it started there
       useAutoFocus.js          focus that survives the gesture that opened it
+
+web/e2e/                       end to end in the browser alone (Playwright)
+web/e2e-server/                end to end against the Go API and Postgres
 
 web/scripts/
   verify-all.mjs               npm run verify — runs every verify-*.mjs (28
