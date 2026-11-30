@@ -4,7 +4,7 @@ Running record of what is built, what is verified, and what is not. Update this
 at the end of each work session — it is the thing that makes a sprint review
 easy to write.
 
-**Last updated:** 2026-11-30 — end to end with the server (SCRUM-75), and a Bookmarks fix
+**Last updated:** 2026-11-30 — issued PDFs in other viewers (SCRUM-89); end to end with the server (SCRUM-75), and a Bookmarks fix
 **Stack:** React 19 + pdf.js + pdf-lib, plain JavaScript, Vite · Go + pgx · PostgreSQL 17 · AWS (S3, RDS) planned
 **Codebase:** 314 source files, ~34,900 lines (app and server)
 
@@ -45,7 +45,7 @@ easy to write.
 | Unicode in descriptions | **Done** | é, —, Ø, curly quotes survive the round trip |
 | **Show comments already in the PDF** | **Done** | 2 read from test file, rendered, tooltips, toggle |
 | **Render errors cannot kill the app** | **Done** | Per-marker + app-level ErrorBoundary |
-| Verified in Acrobat / Preview | **Partial** | User confirmed Chrome; other two untested |
+| Verified in other viewers | **Partial** | Preview's engine (PDFKit), Chrome's viewer (PDFium) and pdf.js open the working copy and the issued PDF with every markup type: the working copy's markups are native annotations with appearances and the print flag; the issued PDF is flat, with no app-only structures. Acrobat and PlanGrid not checked — neither is available on the test Mac (SCRUM-89) |
 | Verified on a physical iPad | **NOT DONE** | See "Open risks" |
 | **Photos shared across devices** | **Done** | Kept on the server with the project (Postgres now, S3 at deploy); older photos upload themselves. Second-origin browser test; `go test`; `verify -- photos` |
 | **Projects and people** | **Done** | Start a project, add people by email, change roles; a project always keeps an admin (race-tested) |
@@ -144,6 +144,28 @@ embedded font (~300KB per export) — a deliberate Sprint 3 decision.
 ---
 
 ## Session log
+
+### 2026-11-29 — issued PDFs in other viewers (SCRUM-89)
+
+- **Opened in Preview, Chrome and pdf.js.** A working copy and an issued PDF
+  with one of every markup — pin, box, cloud, arrow, sketch, callout — and a
+  photo on an item's page, opened in Preview's engine (PDFKit), Chrome's own
+  viewer and pdf.js. Every page and markup drew. In the working copy the
+  markups are native annotations, each with its appearance, the print flag,
+  a name, author and dates, so Preview lists them and prints them; the issued
+  PDF is flat, with no annotations and nothing only this app could read.
+- **What broke: words on the sheet.** A pin described "Café door — Ø 50 mm
+  hinge" printed "Caf- door - - 50 mm hinge" in every viewer: the pin label
+  and the photo caption turned everything outside plain ASCII into a dash,
+  though Helvetica draws é and Ø — and the shared label rule already let them
+  through. They now print as typed. A character the font cannot draw (a ✓,
+  an emoji) is one "?", and a photo caption with one no longer fails the whole
+  export, which it did, in both modes. `verify -- pdf-text` (6 checks).
+- **Not checked:** Acrobat is not installed on the test Mac, and PlanGrid
+  needs an account — for whoever has either.
+
+Verified: 27 suites, lint, build; the same PDFs rebuilt after the fix and read
+back in PDFKit, Chrome and pdf.js.
 
 ### 2026-11-29 — end to end with the server (SCRUM-75), and a Bookmarks fix
 

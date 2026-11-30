@@ -1138,7 +1138,7 @@ web/e2e/                       end to end in the browser alone (Playwright)
 web/e2e-server/                end to end against the Go API and Postgres
 
 web/scripts/
-  verify-all.mjs               npm run verify — runs every verify-*.mjs (27
+  verify-all.mjs               npm run verify — runs every verify-*.mjs (28
                                suites); `npm run verify -- photos` runs one
   verify-*.mjs                 one suite per behaviour, no framework
 

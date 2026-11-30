@@ -142,9 +142,14 @@ function roundedRectPath(x, y, width, height, radius) {
  * operand rather than document text — so this is the `literal()` case from
  * pdfPrimitives, not the hex-encoded `text()` case. An unescaped bracket in a
  * user's description would unbalance the stream and break the whole page.
+ *
+ * The line has already been through the domain's `toDrawable`, so what is
+ * left is printable WinAnsi, and its Latin-1 half is written byte for byte —
+ * "Café" and "Ø 50" print as typed. Anything else becomes '?', never a byte
+ * the font would draw as something different.
  */
 function escapeLiteral(value) {
   return String(value)
     .replace(/[\\()]/g, (character) => `\\${character}`)
-    .replace(/[^\x20-\x7E]/g, '-');
+    .replace(/[^\x20-\x7E\xA1-\xFF]/gu, '?');
 }
