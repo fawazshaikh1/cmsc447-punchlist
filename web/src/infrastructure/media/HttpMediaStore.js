@@ -44,9 +44,11 @@ export class HttpMediaStore extends MediaStore {
    *
    * @param {string} key
    * @param {Blob} blob
+   * @param {number} [projectId] The project it was taken in, when that may not
+   *        be the open one — a photo taken offline syncs whenever the server
+   *        answers, and by then another project may be open.
    */
-  async upload(key, blob) {
-    const projectId = this.projectOf();
+  async upload(key, blob, projectId = this.projectOf()) {
     if (!projectId) throw new Error('Open a project before adding photos.');
 
     await this.http.request(`/media/${HttpJsonClient.segment(key)}?project=${HttpJsonClient.segment(projectId)}`, {

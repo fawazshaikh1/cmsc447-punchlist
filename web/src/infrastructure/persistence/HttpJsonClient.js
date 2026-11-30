@@ -1,5 +1,6 @@
 import { EditDecision } from '../../domain/policy/EditDecision';
 import { EditNotPermittedError } from '../../domain/policy/EditNotPermittedError';
+import { ServerUnreachableError } from '../../domain/offline/ServerUnreachableError';
 
 /**
  * The few lines every HTTP repository needs, written once. TIER 3.
@@ -17,6 +18,10 @@ import { EditNotPermittedError } from '../../domain/policy/EditNotPermittedError
  * The second matters most. `fetch` rejects with a bare "Failed to fetch" when
  * the Go server is not running, and that sentence reaching the error banner
  * tells nobody what to do about it.
+ *
+ * Both "nothing answered" cases are a ServerUnreachableError, so working
+ * offline can tell a change the server never heard (keep it, send it later)
+ * from one it refused (do not).
  */
 /** Gateway answers that mean "the API behind me is not there". */
 const UNREACHABLE = new Set([502, 503, 504]);
@@ -107,7 +112,7 @@ export class HttpJsonClient {
         headers: { ...init.headers, 'X-Punchlist-Request': '1' },
       });
     } catch (cause) {
-      throw new Error(
+      throw new ServerUnreachableError(
         `Cannot reach the Punch List server at ${this.baseUrl || '/'}. Is the backend running?${DEV_HINT}`,
         { cause },
       );
@@ -118,7 +123,7 @@ export class HttpJsonClient {
       // proxy in development, a load balancer in production — and mean the
       // same thing as fetch failing outright: nothing is answering behind it.
       if (UNREACHABLE.has(response.status)) {
-        throw new Error(
+        throw new ServerUnreachableError(
           `The Punch List server at ${this.baseUrl || '/'} is not responding ` +
             `(${response.status} ${response.statusText}). Is the backend running?`.replace(' )', ')') +
             DEV_HINT,

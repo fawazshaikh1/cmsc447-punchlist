@@ -112,6 +112,24 @@ comes back `403` with the reason.
 - Closed items, and any already issued, stay with the old set; the banner says
   which, and why.
 
+## 4c. No signal — working offline (1 min)
+
+- Cut the connection: stop the API (Ctrl+C in its terminal). On a real iPad,
+  Airplane Mode does the same.
+- Keep working: add a pin, set its trade, comment on it. Each appears at once,
+  and the top bar says **Offline · 3 waiting** — tap it to see what is kept on
+  the device.
+- Reload the page: the app, the project, the drawing and the waiting work all
+  come back with no server at all.
+- Start the API again. Within a few seconds the changes are sent, in order; the
+  other window shows them, and the item's history says when each was made, not
+  when it synced.
+
+*Point to make:* the server wins. Had someone changed, deleted or issued the
+same item meanwhile, their version would stay and the change would be listed
+under **Not applied**, with why. Issuing waits for the connection, so a PDF
+never shows what the server has not got.
+
 ## 5. Issue the drawing — the PM (2 min)
 
 - **Working copy**: markups stay selectable and repliable in Acrobat. Reopen
