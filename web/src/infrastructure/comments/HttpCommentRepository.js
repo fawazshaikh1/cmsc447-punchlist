@@ -35,15 +35,20 @@ export class HttpCommentRepository extends CommentRepository {
       .filter(Boolean);
   }
 
-  async post({ sheetId, annotationId, text, replyTo = '' }) {
+  /**
+   * `id` and `at` may be given: a comment written offline is sent with the id
+   * and time it was written, so a retry is not a second comment and the
+   * thread keeps the order people spoke in (the server ignores a repeated id).
+   */
+  async post({ sheetId, annotationId, text, replyTo = '', id = this.newId(), at = new Date().toISOString() }) {
     const record = {
-      id: this.newId(),
+      id,
       annotationId,
       sheetId,
       intent: 'comment',
       // Replaced by the server with whoever is signed in.
       actor: {},
-      at: new Date().toISOString(),
+      at,
       detail: String(text).trim(),
     };
     if (replyTo) record.replyTo = replyTo;

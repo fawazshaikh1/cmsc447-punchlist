@@ -4,7 +4,7 @@ Running record of what is built, what is verified, and what is not. Update this
 at the end of each work session — it is the thing that makes a sprint review
 easy to write.
 
-**Last updated:** 2026-11-24 — photos on items, revisions, carrying items forward (SCRUM-88, 90, 91)
+**Last updated:** 2026-11-28 — working offline (SCRUM-59, 85, 86, 87)
 **Stack:** React 19 + pdf.js + pdf-lib, plain JavaScript, Vite · Go + pgx · PostgreSQL 17 · AWS (S3, RDS) planned
 **Codebase:** 314 source files, ~34,900 lines (app and server)
 
@@ -56,7 +56,7 @@ easy to write.
 | **Returned working copy opens as its drawing** | **Done** | Markups come back live, as the same items; `verify -- working` |
 | **Checks on every pull request** | **Done** | GitHub Actions: verify, lint, build, `go test -race` against Postgres; end to end in the browser alone, and against the API and Postgres — one path through each Sprint 3 feature (SCRUM-75) |
 | **Go API persistence** | **Done** | Markups, change history and exports in Postgres (SCRUM-39, 40, 41); the sheet keeps up with teammates |
-| Offline sync | Not started | Sprint 3 |
+| **Working offline** | **Done** | With no connection the app, the project, its drawing list and every drawing opened before still open; markups, item fields, comments and photos are kept on the device and sent in order when the server answers. The server wins: a change to an item someone else changed, deleted or issued meanwhile is listed under **Not applied** with why. Issuing waits for the server. `verify -- offline` (35 checks); browser with the API stopped and restarted |
 | **Drawings stored on the server** | **Done** | Each project keeps its PDFs; an admin's drawing is saved when opened, anyone on the project opens it from **Drawings** on any device. `go test` (4 tests), `verify -- library`, browser: second user opened it with every markup |
 | **Select by default, one-shot tools** | **Done** | A tool places one markup and hands back to Select with it open; double-click (hold on a tablet) keeps a tool on; V P B C A D T I pick tools, Esc returns to Select. `verify -- tool-latch` (18 checks); browser at three widths, three roles |
 | **Sheet numbers from the title block** | **Done** | "A-101 · LEVEL 1 FLOOR PLAN" read from each sheet once, kept with the project, renamed by an admin; in the sheet picker, the punch list and the issued schedule. `go test` (6 tests), `verify -- sheet-names` (18 checks); browser |
