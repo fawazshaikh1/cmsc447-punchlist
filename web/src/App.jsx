@@ -31,6 +31,7 @@ import { useRevisionLinks } from './presentation/revisions/useRevisionLinks';
 import { RevisionControls } from './presentation/revisions/RevisionControls';
 import { useCarryForward } from './presentation/revisions/useCarryForward';
 import { CarryForwardBanner } from './presentation/revisions/CarryForwardBanner';
+import { SyncStatus } from './presentation/offline/SyncStatus';
 import { documentNameOf } from './domain/documents/sheetNames';
 import { PIN_KIND } from './domain/annotations';
 import { ToolRegistry } from './domain/tools';
@@ -370,6 +371,7 @@ export default function App() {
           openName={documentName}
           rowExtras={rowExtras}
         />
+        <SyncStatus />
         <SessionMenu />
       </Toolbar>
 

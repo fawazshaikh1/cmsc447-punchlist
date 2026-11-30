@@ -38,9 +38,13 @@ export class HttpItemPhotoRepository extends ItemPhotoRepository {
     return photos;
   }
 
-  async add({ annotation, media, caption = '' }) {
+  /**
+   * `id` may be given: a photo added offline is sent with the id it was given
+   * then, so the item keeps pointing at the same photo once it is sent.
+   */
+  async add({ annotation, media, caption = '', id = this.newId() }) {
     const row = await this.http.sendJson('POST', `/annotations/${HttpJsonClient.segment(annotation.id)}/photos`, {
-      id: this.newId(),
+      id,
       media: media.toJSON(),
       caption: String(caption).trim(),
     });
