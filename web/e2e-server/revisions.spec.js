@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-import { DRAWING, placePin, serverMarkups, sheetIdOf, startProject } from './helpers.js';
+import { DRAWING, placePin, selectPin, serverMarkups, sheetIdOf, startProject } from './helpers.js';
 
 const REVISION = 'sample-drawing-set (rev 2).pdf';
 
@@ -23,7 +23,7 @@ test('open items move to the same sheet of a revised set, flagged until someone 
   await expect(carry).toBeVisible();
   await page.getByRole('dialog', { name: 'Open a drawing' }).getByRole('button', { name: 'Close' }).click();
   await carry.click();
-  await page.locator('.sheet-frame svg[viewBox]').first().click({ position: at });
+  await selectPin(page, description, at);
   const confirm = page.getByRole('complementary').getByRole('button', { name: 'Confirm location' });
   await expect(confirm).toBeVisible();
   await confirm.click();

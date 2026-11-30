@@ -4,7 +4,7 @@ Running record of what is built, what is verified, and what is not. Update this
 at the end of each work session — it is the thing that makes a sprint review
 easy to write.
 
-**Last updated:** 2026-11-28 — working offline (SCRUM-59, 85, 86, 87)
+**Last updated:** 2026-11-30 — end to end with the server (SCRUM-75), and a Bookmarks fix
 **Stack:** React 19 + pdf.js + pdf-lib, plain JavaScript, Vite · Go + pgx · PostgreSQL 17 · AWS (S3, RDS) planned
 **Codebase:** 314 source files, ~34,900 lines (app and server)
 
@@ -164,8 +164,55 @@ embedded font (~300KB per export) — a deliberate Sprint 3 decision.
   context, beneath the panel. The list is now portalled to the end of the page
   and placed under its button, as the session menu is.
 
+- **A tap that came too soon (2026-11-30).** Merged with working offline, the
+  revision path failed in CI: it tapped the pin's spot straight after **Carry
+  forward**, and on GitHub's slower machine the pin had not been drawn there
+  yet. Each test now waits for the pin's marker before tapping its spot. All
+  seven paths, the offline one from #31 included, pass with the processor
+  slowed six times.
+
 Verified: the six paths pass locally in Chrome against the Go API and Postgres;
 26 suites, lint, build.
+
+### 2026-11-28 — working offline (SCRUM-59, 85, 86, 87)
+
+- **What was opened stays open (SCRUM-85).** A service worker keeps the app
+  and the last answer to each read, and each drawing and photo the first time
+  it is opened. Markups, the project's items and seals are kept by the domain
+  instead, current with every write as well as every read, so an offline
+  reload shows a pin added a minute before the signal went. Signing in or out
+  forgets the kept answers.
+- **Changes wait on the device (SCRUM-86).** With no answer from the server,
+  a new pin, an edit, a delete, a comment, an item's photo or a photo markup
+  is kept in IndexedDB and shown straight away; while anything waits, new
+  changes queue behind it so the order holds. When the server answers they
+  are sent oldest first, one tab at a time, with the ids and times they were
+  made with — history says when the work was done, not when it synced.
+- **The server wins, visibly (SCRUM-87).** A waiting change is applied only if
+  the server still has the item as the change was made from, and has not
+  issued it since. Otherwise it is listed under **Not applied** with the
+  reason — changed by someone else, deleted, issued, or refused by the server
+  in its own words — together with every later change to that item, and its
+  history entries are dropped. The top bar says **Offline**, **Offline · 3
+  waiting**, **Syncing…** or **1 not applied**; tapping it lists what is
+  waiting and what was not applied.
+- **Issuing waits.** An issue is refused offline, and while changes made
+  offline are still waiting, so a PDF never shows what the server has not
+  got. A working copy is recorded when the server answers.
+- **Seams in existing code, named:** `HttpJsonClient` throws
+  `ServerUnreachableError` for "nothing answered" (same words as before);
+  `HttpCommentRepository.post` and `HttpItemPhotoRepository.add` accept the
+  id (and a comment its time); `HttpMediaStore.upload` accepts the project;
+  `ServiceContainer` wraps the server stores; `App.jsx` shows `SyncStatus`.
+
+Verified: 27 suites (`verify -- offline`, 35 checks), lint, build. In the
+browser, with the API stopped: a pin added and its trade set, the page
+reloaded and the drawing reopened from this device, an existing pin edited
+while the same pin was changed in the database "from the office"; then the
+API restarted — the new pin reached the server with its history at the times
+it was made, the other edit was listed as not applied with the office's
+version kept, and dismissing it cleared the top bar. Issuing with the API
+stopped was refused.
 
 ### 2026-11-24 — photos on items, revisions, carrying items forward (SCRUM-88, 90, 91)
 
