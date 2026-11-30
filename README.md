@@ -75,12 +75,27 @@ interface.
 ## Check it
 
 ```bash
-cd web && npm run verify     # every domain suite (15 of them, no test framework)
+cd web && npm run verify     # every domain suite (no test framework)
 cd web && npm run lint && npm run build
 cd backend && go test ./...  # integration tests against the punchlist_test database
+cd web && npx playwright test  # end to end in the browser alone
 ```
 
-GitHub runs all of these on every pull request (`.github/workflows/checks.yml`).
+End to end with the API and Postgres — one path through each feature that needs
+the server. Once, an empty database of its own; then, with the development API
+stopped (the tests start their own on :8080):
+
+```bash
+/opt/homebrew/opt/postgresql@17/bin/createdb -O postgres punchlist_e2e
+PGPASSWORD=dev /opt/homebrew/opt/postgresql@17/bin/psql -h localhost -U postgres \
+  -d punchlist_e2e -f backend/schema.sql
+```
+
+```bash
+cd web && npx playwright test -c playwright.server.config.js
+```
+
+GitHub runs all of these on every pull request (`.github/workflows/`).
 
 ## How it is built
 

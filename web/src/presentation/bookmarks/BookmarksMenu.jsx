@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { searchSheets } from '../../domain/sheets';
 import './bookmarks.css';
@@ -13,6 +14,10 @@ import './bookmarks.css';
  * sheet by its number or title — "A-201", "a201" or "elevations". One tap
  * opens that drawing at that sheet, instead of paging through the set.
  *
+ * The list is portalled to the end of the page, as the session menu's is: the
+ * top bar is its own stacking context, beneath the side panel, so a list drawn
+ * inside it slid under the panel and its lower results could not be tapped.
+ *
  * @param {object} props
  * @param {string[]} props.starred Sheet ids, oldest first.
  * @param {(sheetId: string) => (SheetPlace & { label: string })|null} props.describe
@@ -24,14 +29,16 @@ export function BookmarksMenu({ starred, describe, sheets, onGo }) {
   const ids = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [anchor, setAnchor] = useState(null);
   const root = useRef(null);
+  const panel = useRef(null);
   const search = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
     search.current?.focus();
     const onPointer = (event) => {
-      if (!root.current?.contains(event.target)) setOpen(false);
+      if (!root.current?.contains(event.target) && !panel.current?.contains(event.target)) setOpen(false);
     };
     const onKey = (event) => {
       if (event.key === 'Escape') setOpen(false);
@@ -60,15 +67,26 @@ export function BookmarksMenu({ starred, describe, sheets, onGo }) {
         className="btn bookmarks-button"
         aria-expanded={open}
         aria-controls={`${ids}-panel`}
-        onClick={() => setOpen((value) => !value)}
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          setAnchor({ top: box.bottom + 8, right: window.innerWidth - box.right });
+          setOpen((value) => !value);
+        }}
         title="Bookmarked sheets, and finding a sheet by its number"
       >
         <span aria-hidden="true">★</span>
         <span className="btn-label">Bookmarks</span>
       </button>
 
-      {open && (
-        <div className="bookmarks-panel" id={`${ids}-panel`} role="dialog" aria-label="Bookmarks">
+      {open && anchor && createPortal(
+        <div
+          className="bookmarks-panel"
+          id={`${ids}-panel`}
+          role="dialog"
+          aria-label="Bookmarks"
+          ref={panel}
+          style={{ top: anchor.top, right: Math.max(anchor.right, 8) }}
+        >
           <input
             ref={search}
             type="search"
@@ -108,7 +126,8 @@ export function BookmarksMenu({ starred, describe, sheets, onGo }) {
               ))}
             </ul>
           )}
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

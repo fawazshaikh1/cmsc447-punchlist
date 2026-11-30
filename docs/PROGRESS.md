@@ -4,7 +4,7 @@ Running record of what is built, what is verified, and what is not. Update this
 at the end of each work session — it is the thing that makes a sprint review
 easy to write.
 
-**Last updated:** 2026-11-28 — working offline (SCRUM-59, 85, 86, 87)
+**Last updated:** 2026-11-30 — end to end with the server (SCRUM-75), and a Bookmarks fix
 **Stack:** React 19 + pdf.js + pdf-lib, plain JavaScript, Vite · Go + pgx · PostgreSQL 17 · AWS (S3, RDS) planned
 **Codebase:** 314 source files, ~34,900 lines (app and server)
 
@@ -54,7 +54,7 @@ easy to write.
 | **Pinch-zoom and two-finger pan** | **Done** | `verify -- pinch`; synthetic touch in the browser — a real iPad is SCRUM-38 |
 | **Overdue items flagged** | **Done** | Sheet + panel + list; `verify -- flags` |
 | **Returned working copy opens as its drawing** | **Done** | Markups come back live, as the same items; `verify -- working` |
-| **Checks on every pull request** | **Done** | GitHub Actions: verify, lint, build, `go test -race` against Postgres |
+| **Checks on every pull request** | **Done** | GitHub Actions: verify, lint, build, `go test -race` against Postgres; end to end in the browser alone, and against the API and Postgres — one path through each Sprint 3 feature (SCRUM-75) |
 | **Go API persistence** | **Done** | Markups, change history and exports in Postgres (SCRUM-39, 40, 41); the sheet keeps up with teammates |
 | **Working offline** | **Done** | With no connection the app, the project, its drawing list and every drawing opened before still open; markups, item fields, comments and photos are kept on the device and sent in order when the server answers. The server wins: a change to an item someone else changed, deleted or issued meanwhile is listed under **Not applied** with why. Issuing waits for the server. `verify -- offline` (35 checks); browser with the API stopped and restarted |
 | **Drawings stored on the server** | **Done** | Each project keeps its PDFs; an admin's drawing is saved when opened, anyone on the project opens it from **Drawings** on any device. `go test` (4 tests), `verify -- library`, browser: second user opened it with every markup |
@@ -144,6 +144,35 @@ embedded font (~300KB per export) — a deliberate Sprint 3 decision.
 ---
 
 ## Session log
+
+### 2026-11-29 — end to end with the server (SCRUM-75), and a Bookmarks fix
+
+- **One path through each feature, against the real API (SCRUM-75).** The
+  end-to-end tests ran in browser mode only, where none of Sprint 3's features
+  exist. A second Playwright config starts the Go API on a fresh database and
+  the app in server mode, and six tests walk the features through the screens
+  a person uses: a task made off the drawings, in the list and its CSV; a
+  comment and its reply, still there after a reload; a starred sheet, and
+  "a201" finding A-201; a task closed, sent back with a reason and deleted,
+  then restored from Recently deleted; a photo on an item, on that item's own
+  page in the issued PDF; and an item carried to a revised set, flagged, then
+  confirmed. Each signs up its own admin through the API, so no test depends
+  on another. CI runs them on every pull request (`server-e2e.yml`).
+- **Bookmarks results hidden under the side panel.** Found by the new test: with
+  the side panel open, the sheets the Bookmarks search found sat beneath it,
+  and the lower ones could not be tapped — the top bar is its own stacking
+  context, beneath the panel. The list is now portalled to the end of the page
+  and placed under its button, as the session menu is.
+
+- **A tap that came too soon (2026-11-30).** Merged with working offline, the
+  revision path failed in CI: it tapped the pin's spot straight after **Carry
+  forward**, and on GitHub's slower machine the pin had not been drawn there
+  yet. Each test now waits for the pin's marker before tapping its spot. All
+  seven paths, the offline one from #31 included, pass with the processor
+  slowed six times.
+
+Verified: the six paths pass locally in Chrome against the Go API and Postgres;
+26 suites, lint, build.
 
 ### 2026-11-28 — working offline (SCRUM-59, 85, 86, 87)
 
