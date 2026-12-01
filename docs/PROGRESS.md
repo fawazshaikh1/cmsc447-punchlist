@@ -4,7 +4,7 @@ Running record of what is built, what is verified, and what is not. Update this
 at the end of each work session — it is the thing that makes a sprint review
 easy to write.
 
-**Last updated:** 2026-11-30 — issued PDFs in other viewers (SCRUM-89); end to end with the server (SCRUM-75), and a Bookmarks fix
+**Last updated:** 2026-12-01 — five defects from the system tests fixed (D-01 to D-05)
 **Stack:** React 19 + pdf.js + pdf-lib, plain JavaScript, Vite · Go + pgx · PostgreSQL 17 · AWS (S3, RDS) planned
 **Codebase:** 314 source files, ~34,900 lines (app and server)
 
@@ -19,11 +19,11 @@ easy to write.
 | Survive page reload | **Done** | localStorage round-trip after F5 |
 | Survive rotation | **Done** | viewBox swap + geometry check at 0/90/180/270 |
 | Six markup types (pin, box, cloud, arrow, ink, text) | **Done** | All drawn, round-trip verified |
-| Colour + stroke weight | **Done** | 4 swatches, 4 weights |
+| Colour + stroke weight | **Done** | 4 swatches, 4 weights; a selected markup is recoloured or reweighted, undoably (`verify -- restyle`) |
 | Live drag preview | **Done** | Draft renders through the same marker component |
 | **Undo / redo** | **Done** | Add, move, edit, delete, clear — all reversible |
 | **Select + drag to reposition** | **Done** | `(200,642) → (350,532)`, undo restores exactly |
-| **Issued markups become read-only** | **Done** | `npm run verify:sealing` (10/10) + browser: 6 pins locked, survived reload |
+| **Issued markups become read-only** | **Done** | `npm run verify:sealing` (10/10) + browser: 6 pins locked, survived reload; the notice names the issue date and who issued it (`verify -- seal-dates`) |
 | **Confirmation before closing an item** | **Done** | Dialog shown; status stays Open until confirmed |
 | **Confirmation before issuing a flattened PDF** | **Done** | "6 markups on 1 sheet will become permanent" |
 | **Roles per project** (admin · power collaborator · collaborator) | **Done** | Browser hides what a role cannot do; the server refuses it (`access.go`). `go test` role matrix, cross-project attacks; `verify -- accounts` |
@@ -144,6 +144,50 @@ embedded font (~300KB per export) — a deliberate Sprint 3 decision.
 ---
 
 ## Session log
+
+### 2026-12-01 — five defects from the system tests (D-01 to D-05)
+
+The black-box tests for the Testing Report — 142 cases over the eleven use
+cases of SRS v2 — found five defects. Each is fixed with a test that failed
+first.
+
+- **D-01 — a 201-character name was "missing".** Create account refused a
+  name or company over 200 characters with the message for an empty one
+  ("Enter your name."). `validateRegistration` now says "Use 200 characters
+  or fewer for your name." (and the same for the company), and the form's
+  name, company and job title stop at 200. `go test`.
+- **D-02 — the same for a project name.** The server answered a 201-character
+  project name with "Give the project a name."; now "Use 200 characters or
+  fewer for the project name." The screen already stopped at 200. `go test`.
+- **D-03 — double-clicking a drawing opened another one.** With two drawings
+  in Drawings, the first click started opening the drawing, the list redrew
+  under the pointer, the second click started opening whichever row was then
+  there, and the open that finished last won. One open at a time now: clicks
+  while a drawing is on its way are not a new request. A new server
+  end-to-end test (`library.spec.js`) failed on every run before the fix. The
+  end-to-end helper opens drawings with a double-click too, so a test with two
+  drawings could have met it as well.
+- **D-04 — a selected markup could not be recoloured.** SRS use case 4: the
+  user selects a markup "to move, resize, recolour or delete" it. The palette
+  set only the next markup's style, so a selected box stayed red. Box, cloud,
+  arrow, freehand and text now have a `withStyle` capability (as `scaledBy` is
+  the size capability), and `EditorService.restyle` makes the change one more
+  edit through `update`: checked against roles and seals, recorded, and undone
+  as "Undo: Recolour box" or "Undo: Change weight of box". The palette still
+  sets the next markup's style, and on a selected markup changes only what was
+  picked — a new colour keeps the markup's weight. `verify -- restyle`
+  (6 checks).
+- **D-05 — the issued notice had no date.** SRS use case 4 has a change to a
+  sealed markup "refused, with the issue date shown". The seal knew only which
+  ids were locked. `issuesThatSealed` finds in the export history the first
+  flattened issue holding each markup, `ActiveSeals` keeps it, and the notice
+  reads "This markup was issued in a flattened PDF on 1 Dec 2026 by Avery
+  Admin (Apex GC), …". Without the history the markup is locked just the same,
+  in the old words. `verify -- seal-dates` (6 checks).
+
+Verified: 30 suites, lint, build; `go vet`, `go test -race`; end to end, 8
+against the server and 2 in the browser alone; and the five failing cases of
+the Testing Report re-run in the app, all now passing.
 
 ### 2026-11-29 — issued PDFs in other viewers (SCRUM-89)
 
