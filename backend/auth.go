@@ -376,10 +376,17 @@ func validateRegistration(email, password, name, company, title string) string {
 	switch {
 	case err != nil || parsed.Address != email || len(email) > 254:
 		return "Enter a valid email address."
-	case name == "" || utf8.RuneCountInString(name) > 200:
+	// Missing and too long are separate cases with separate words: "Enter your
+	// name." said to someone who typed 201 characters sends them looking for a
+	// field they have already filled in.
+	case name == "":
 		return "Enter your name."
-	case company == "" || utf8.RuneCountInString(company) > 200:
+	case utf8.RuneCountInString(name) > 200:
+		return "Use 200 characters or fewer for your name."
+	case company == "":
 		return "Enter the company you work for."
+	case utf8.RuneCountInString(company) > 200:
+		return "Use 200 characters or fewer for your company."
 	case utf8.RuneCountInString(title) > 200:
 		return "That job title is too long."
 	case utf8.RuneCountInString(password) < minPasswordRunes:
