@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { belongsInLibrary, canChangeLibrary } from '../../domain/library';
 import { useServices } from '../ServiceContainer';
@@ -78,9 +78,22 @@ export function useLibrary({ openFile }) {
     [openFile, active, offer],
   );
 
+  /**
+   * The drawing being opened from the library, while it is. A ref rather than
+   * state, because the second click of a double-click arrives before React has
+   * rendered the first one's "Opening…".
+   */
+  const opening = useRef(null);
+
   const openFromLibrary = useCallback(
     async (drawing) => {
-      if (!active) return;
+      // ONE open at a time. The first click of a double-click starts this and
+      // the list redraws under the pointer; the second click then landed on
+      // whichever row was there by then, and the open that finished LAST won —
+      // double-clicking one drawing opened another (testing report, defect
+      // D-03). Clicks while a drawing is on its way are not a new request.
+      if (!active || opening.current) return;
+      opening.current = drawing;
       setStatus({ ...IDLE, busy: `Opening ${drawing.name}…` });
       try {
         const pdf = await library.open(project.id, drawing);
@@ -88,6 +101,8 @@ export function useLibrary({ openFile }) {
         setStatus(IDLE);
       } catch (cause) {
         setStatus({ ...IDLE, error: `Could not open ${drawing.name}: ${messageOf(cause)}` });
+      } finally {
+        opening.current = null;
       }
     },
     [active, library, project, openFile],
