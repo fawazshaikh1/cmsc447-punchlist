@@ -199,7 +199,7 @@ export function ServiceContainer({
     // always anonymous, which has no role, and the policy would correctly
     // refuse everything.
     const policy = new CompositeEditPolicy([
-      new SealedByExportPolicy(() => activeSeals.ids),
+      new SealedByExportPolicy(() => activeSeals.ids, (id) => activeSeals.issueOf(id)),
       ...(api ? [new RoleEditPolicy()] : []),
     ]);
 

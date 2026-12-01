@@ -80,7 +80,11 @@ export function useExport() {
         // editing markups that the service has already started refusing, and
         // meet the refusal as an error instead of a disabled field.
         if (sealed) {
-          activeSeals.add(Object.values(sealed.annotationIdsBySheet).flat());
+          // With who issued it and when, so the lock can say so (D-05).
+          activeSeals.add(Object.values(sealed.annotationIdsBySheet).flat(), {
+            at: sealed.exportedAt,
+            by: sealed.exportedBy,
+          });
 
           // Undo is the other way back to a sealed markup, and the policy cannot
           // see it: a command replays a stored write directly. Clearing the

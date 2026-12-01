@@ -8,6 +8,7 @@ import {
 } from 'react';
 
 import { MarkupStyle } from '../../domain/annotations';
+import { issuesThatSealed } from '../../domain/export/sealingIssues';
 import { ToolRegistry } from '../../domain/tools';
 import { useServices } from '../ServiceContainer';
 import { SaveSequence } from './SaveSequence';
@@ -159,8 +160,13 @@ export function useSheetEditor({
 
     void (async () => {
       try {
-        const ids = await exportHistory.sealedIdsForSheet(documentName, sheetId);
-        if (!cancelled) activeSeals.replace(ids);
+        const [ids, issues] = await Promise.all([
+          exportHistory.sealedIdsForSheet(documentName, sheetId),
+          // When and by whom each was issued, for the lock's words (D-05). Not
+          // worth failing over: without it a markup is locked just the same.
+          exportHistory.listForDocument(documentName).then(issuesThatSealed, () => undefined),
+        ]);
+        if (!cancelled) activeSeals.replace(ids, issues);
       } catch (cause) {
         // FAILING OPEN is the wrong answer, but it is the only one available:
         // we cannot know what was sealed. Say so loudly rather than letting the
