@@ -125,6 +125,16 @@ export class InkMarkup extends Annotation {
     );
   }
 
+  /**
+   * A copy in a different colour or weight — the restyle capability, as in
+   * TwoPointMarkup. Every point stays where it is.
+   *
+   * @param {MarkupStyle} style
+   */
+  withStyle(style) {
+    return new InkMarkup(this.id, this.sheetId, this.points, style, this.createdAt);
+  }
+
   serializePayload() {
     // Stored as a flat number array rather than an array of {x,y} objects:
     // roughly half the JSON size for a long stroke, and it matches the shape

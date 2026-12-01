@@ -557,6 +557,35 @@ export function useSheetEditor({
   );
 
   /**
+   * The palette's colour and weight. They set the style of the next markup
+   * drawn and — when the selected markup has a style and may be edited — that
+   * markup's too: "select it to … recolour" in SRS use case 4. The palette used
+   * to change only the next markup, so a selected box kept its colour (testing
+   * report, defect D-04). Routed through `run` like a resize, so it is one undo
+   * step, refused on issued work and recorded.
+   */
+  const changeStyle = useCallback(
+    (next) => {
+      // Which control was used: the Weight list changes only the weight; a
+      // swatch is a colour pick — even the one already lit, which is how a
+      // red markup is given the colour the palette shows.
+      const weightOnly = next.strokeWidth !== style.strokeWidth;
+      setStyle(next);
+      if (!selected || !editor.canRestyle(selected) || editor.canEdit(selected).denied) return undefined;
+
+      // Only what was changed. The palette hands over its whole style, so
+      // passing it on would give a recoloured markup the palette's weight too.
+      const restyled = weightOnly
+        ? new MarkupStyle(selected.style.color, next.strokeWidth)
+        : new MarkupStyle(next.color, selected.style.strokeWidth);
+      // On screen at once, as `update` does; the read after the save confirms it.
+      setItems((list) => list.map((a) => (a.id === selected.id ? selected.withStyle(restyled) : a)));
+      return run(() => editor.restyle(selected, restyled));
+    },
+    [style, selected, editor, run],
+  );
+
+  /**
    * Clears the sheet, reporting anything the seal kept.
    *
    * The service returns what it actually did rather than assuming, so the
@@ -618,7 +647,8 @@ export function useSheetEditor({
      */
     created: lastCreated,
     style,
-    setStyle,
+    /** The palette: the next markup's style, and the selected markup's too. */
+    setStyle: changeStyle,
 
     begin,
     extend,

@@ -310,6 +310,46 @@ export class EditorService {
   }
 
   /**
+   * Gives a markup a new colour or weight — "recolour" in SRS use case 4.
+   *
+   * The same shape as `resize`: a capability on the markup (`withStyle`) and
+   * one more edit through `update`, so a recolour is permission-checked, saved,
+   * recorded and undone exactly as a move is, and refused on issued work by the
+   * same policy.
+   *
+   * Choosing the style a markup already has changes nothing and records
+   * nothing: an undo step for no change would make the next Undo look broken.
+   *
+   * @param {import('../annotations/Annotation').Annotation} annotation
+   * @param {import('../annotations/MarkupStyle').MarkupStyle} style
+   */
+  async restyle(annotation, style) {
+    if (!this.canRestyle(annotation)) return annotation;
+
+    const current = annotation.style;
+    const sameColour = current?.color === style.color;
+    if (sameColour && current?.strokeWidth === style.strokeWidth) return annotation;
+
+    return this.update(
+      annotation,
+      annotation.withStyle(style),
+      // The palette changes one thing at a time; the undo button names it.
+      sameColour ? 'Change weight of' : 'Recolour',
+      EditPolicy.INTENT.UPDATE,
+    );
+  }
+
+  /**
+   * Whether this annotation has a colour and weight the user can change.
+   * A capability check, as `canResize` is.
+   *
+   * @param {import('../annotations/Annotation').Annotation} annotation
+   */
+  canRestyle(annotation) {
+    return typeof annotation?.withStyle === 'function';
+  }
+
+  /**
    * Removes every annotation on a sheet that may be removed, as ONE undoable
    * step.
    *
