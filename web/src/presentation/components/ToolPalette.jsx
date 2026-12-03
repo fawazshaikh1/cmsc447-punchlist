@@ -1,21 +1,13 @@
 import { useRef, useState } from 'react';
 
 import { ToolRegistry } from '../../domain/tools';
-import { MarkupStyle } from '../../domain/annotations';
+import { MarkupStyleControl } from '../colour/MarkupStyleControl';
 import { HoldGesture } from '../tools/HoldGesture';
 import { Icon } from './Icon';
 import '../tools/tools.css';
 
 /** How long a finger rests on a tool before it is kept on. */
 const HOLD_MS = 500;
-
-/** Colours a punch walk actually uses. Each one MEANS something. */
-const SWATCHES = [
-  { color: '#e8342a', title: 'Red — issue' },
-  { color: '#d08700', title: 'Amber — review' },
-  { color: '#1f9d4d', title: 'Green — accepted' },
-  { color: '#1f5fd4', title: 'Blue — note' },
-];
 
 /**
  * Tool id to icon name.
@@ -210,38 +202,10 @@ export function ToolPalette({
 
       <div className="rail-divider" />
 
-      <div className="swatches" role="radiogroup" aria-label="Markup colour">
-        {SWATCHES.map(({ color, title }) => (
-          <button
-            key={color}
-            type="button"
-            role="radio"
-            aria-checked={color === style.color}
-            aria-label={title}
-            title={title}
-            className={color === style.color ? 'swatch active' : 'swatch'}
-            style={{ background: color }}
-            onClick={() => onChangeStyle(new MarkupStyle(color, style.strokeWidth))}
-          />
-        ))}
-      </div>
-
-      <label className="tool-label muted" htmlFor="stroke-weight" style={{ marginTop: 4 }}>
-        Weight
-      </label>
-      <select
-        id="stroke-weight"
-        className="rail-select"
-        value={style.strokeWidth}
-        onChange={(event) =>
-          onChangeStyle(new MarkupStyle(style.color, Number(event.target.value)))
-        }
-      >
-        <option value={1}>Thin</option>
-        <option value={2}>Med</option>
-        <option value={4}>Thick</option>
-        <option value={7}>Heavy</option>
-      </select>
+      {/* Colour and weight in one control: the current colour and line on
+          the button, any colour — the punch colours, a hue disc, a hex code —
+          and the weights in the panel it opens. See presentation/colour. */}
+      <MarkupStyleControl style={style} onChangeStyle={onChangeStyle} />
 
       {/* Only offered when the file actually has some — a toggle for something
           that does not exist is just noise.
