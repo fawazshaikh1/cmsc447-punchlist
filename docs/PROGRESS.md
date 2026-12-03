@@ -4,7 +4,7 @@ Running record of what is built, what is verified, and what is not. Update this
 at the end of each work session — it is the thing that makes a sprint review
 easy to write.
 
-**Last updated:** 2026-12-01 — five defects from the system tests fixed (D-01 to D-05)
+**Last updated:** 2026-12-02 — the interface redone: sky blue and white, a header with Home and every project, the punch list report, a colour picker and the logo
 **Stack:** React 19 + pdf.js + pdf-lib, plain JavaScript, Vite · Go + pgx · PostgreSQL 17 · AWS (S3, RDS) planned
 **Codebase:** 314 source files, ~34,900 lines (app and server)
 
@@ -19,7 +19,7 @@ easy to write.
 | Survive page reload | **Done** | localStorage round-trip after F5 |
 | Survive rotation | **Done** | viewBox swap + geometry check at 0/90/180/270 |
 | Six markup types (pin, box, cloud, arrow, ink, text) | **Done** | All drawn, round-trip verified |
-| Colour + stroke weight | **Done** | 4 swatches, 4 weights; a selected markup is recoloured or reweighted, undoably (`verify -- restyle`) |
+| Colour + stroke weight | **Done** | Any colour — hue disc, brightness, hex, eyedropper, punch and recent colours — and 4 weights; a selected markup is recoloured or reweighted, undoably (`verify -- colour`, `verify -- restyle`) |
 | Live drag preview | **Done** | Draft renders through the same marker component |
 | **Undo / redo** | **Done** | Add, move, edit, delete, clear — all reversible |
 | **Select + drag to reposition** | **Done** | `(200,642) → (350,532)`, undo restores exactly |
@@ -33,7 +33,8 @@ easy to write.
 | **Sign-in, sign-up, sessions** | **Done** | PBKDF2 passwords, HttpOnly session cookies, rate limits, CSRF header; real names in every change and export. `go test` + browser end to end |
 | **Photos — camera and upload** | **Done** | Placed, stored, survived reload, embedded in the export as a real JPEG |
 | **Photo anchoring** | **Done** | Stored point identical through rotate + zoom; round-trip exact |
-| **Field-tool interface** | **Done** | Dark chrome, icon rail, 44px targets, responsive to 900px |
+| **Interface** | **Done** | Sky blue and white; a header with Home, the project menu and where you are; a rail of sections (a tab bar on a phone); tools in a dock over the sheet. Browser at 390, 1024 and 1440px |
+| **Punch list report** | **Done** | A PDF anyone on the project can make, locking nothing: cover with totals, the list, a page per item with its place on the drawing and its photos (`verify -- report`, `shell-and-report.spec.js`) |
 | **Resize photos, text and shapes** | **Done** | `scaledBy` capability; exactly reversible; 4 domain checks |
 | **Text fields never lose an edit** | **Fixed** | Commit on blur OR unmount, carrying the right annotation |
 | **Edit pin description + status** | **Done** | Persisted and undoable |
@@ -144,6 +145,51 @@ embedded font (~300KB per export) — a deliberate Sprint 3 decision.
 ---
 
 ## Session log
+
+### 2026-12-02 — the interface redone, and the punch list report
+
+Asked for: a report button that makes "a final punch list report" with the
+pictures; the sky blue and white of the tools the team uses on site; a colour
+wheel for markups instead of four swatches; a way back to the start without
+signing out and in; a professional layout; and a logo of our own.
+
+- **The punch list report.** The schedule and the photo pages existed, but only
+  inside Issue PDF: an admin's button that also locks every markup. Reports
+  (in the rail, and **Report** in the drawing's bar) now makes its own PDF for
+  anyone on the project: a cover with open, ready for review, closed, overdue
+  and progress; the list of items, numbered as on the drawing; then a page per
+  item with its description and details, a view of the drawing around its pin
+  with a key plan of the sheet, and its photos. All items, not closed, or open
+  only; locations and photos optional. It records nothing and seals nothing.
+  `ReportService` (domain), `ReportRenderer` (port), `PdfLibReportRenderer`.
+  The drawing is embedded once per sheet and clipped for each view, so the
+  file stays small and the views stay vector. `verify -- report` (20 checks).
+- **Getting around.** A sky-blue header on every screen: the mark goes Home
+  from anywhere, the project menu opens any other project at once (or the
+  list), and a trail says where you are. A rail of sections — Home, Sheets,
+  Tasks, Reports — replaces the Sheets / Tasks switch, and is a tab bar on a
+  phone. Signing in lands on Home: the project's counts, progress, drawings,
+  "carry on where you were" and shortcuts.
+- **Any colour.** The rail's swatches and weight list are one Style button,
+  opening a picker: a hue disc, brightness, the hex code, the eyedropper (in
+  Chrome and Edge), the four punch colours, plain ones and the last eight used,
+  and the four weights. The maths is `domain/colour` (`verify -- colour`, 20
+  checks); a drag previews and only letting go restyles the selected markup.
+- **The look.** `presentation/theme/sky-theme.css` replaces the field theme:
+  sky blue, white and slate over the same tokens, Inter, the tools in a white
+  dock over the sheet, cards for Home and Reports, the sign-in screen beside a
+  blue panel. Status colours stay data: red, amber and green mean open, ready
+  and closed.
+- **The logo.** A location pin with a tick in it, standing over the dimension
+  line of a drawing, on a sky-blue tile — the favicon, the header, sign-in and
+  the report. The tab says "Punch List", not "web".
+
+Verified: 32 suites, lint, build; end to end, 11 against the server (three
+new: the report with a photo that locks nothing, Home and the project menu, a
+typed colour reaching the server) and 2 in the browser alone; and in the
+browser at 1440, 1024 and 390px — Home, Sheets with the picker, Tasks,
+Reports (a report made, and its PDF checked), the project menu, the project list and
+sign-in.
 
 ### 2026-12-01 — five defects from the system tests (D-01 to D-05)
 
