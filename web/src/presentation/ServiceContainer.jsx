@@ -18,6 +18,7 @@ import {
 import { AnnotationService } from '../domain/services/AnnotationService';
 import { EditorService } from '../domain/services/EditorService';
 import { ExportService } from '../domain/services/ExportService';
+import { ReportService } from '../domain/services/ReportService';
 import { WorkingCopyService } from '../domain/services/WorkingCopyService';
 import { PdfJsDocumentSource } from '../infrastructure/pdf/PdfJsDocumentSource';
 import { IndexedDbMediaStore } from '../infrastructure/media/IndexedDbMediaStore';
@@ -26,6 +27,7 @@ import { CanvasImageProcessor } from '../infrastructure/media/CanvasImageProcess
 import { MediaUrlCache } from './media/MediaUrlCache';
 import { PdfLibSheetExporter, FlattenedSheetExporter, PunchListPageWriter, PunchListDetailWriter } from '../infrastructure/export';
 import { PdfLibWorkingCopyReader } from '../infrastructure/workingcopy/PdfLibWorkingCopyReader';
+import { PdfLibReportRenderer } from '../infrastructure/reports';
 import { LocalStorageAnnotationRepository } from '../infrastructure/persistence/LocalStorageAnnotationRepository';
 import { LocalStorageChangeLogRepository } from '../infrastructure/persistence/LocalStorageChangeLogRepository';
 import { LocalStorageExportHistoryRepository } from '../infrastructure/persistence/LocalStorageExportHistoryRepository';
@@ -290,6 +292,9 @@ export function ServiceContainer({
         ids,
         { identity: who },
       ),
+      // The punch list report: a PDF of the items with their places on the
+      // drawing and their photos, for anyone on the project, locking nothing.
+      reports: new ReportService(annotations, new PdfLibReportRenderer({ media, itemPhotos }), { identity: who }),
     };
   }, [repository, documentSource, exporter, exportHistory, changeLog, identity, mediaStore]);
 
