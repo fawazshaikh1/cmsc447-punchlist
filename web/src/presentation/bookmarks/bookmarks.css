@@ -78,10 +78,6 @@
   background: var(--ink-700);
 }
 
-/* The star is about the sheet on screen; the Tasks tab has none. */
-.app.tasks-mode .bookmark-star {
-  display: none;
-}
 
 /* With a drawing open the bar is full above 1000px: the menu keeps its star
    icon, its tooltip and its accessible name, and gives up the word, as the

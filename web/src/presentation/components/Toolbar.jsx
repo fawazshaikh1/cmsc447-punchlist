@@ -45,9 +45,8 @@ const RENAME = 'rename';
  *        is called — "A-101 · LEVEL 1 FLOOR PLAN" — or "Sheet N".
  * @param {() => void} [props.onRenameSheet] Offered to an admin only, as the
  *        last entry in the sheet picker; omitted, the entry is not there.
- * @param {React.ReactNode} [props.lead] Shown right after the brand — the
- *        Sheets / Tasks switch in server mode (spec 6.1). A slot, like
- *        `children`.
+ * @param {React.ReactNode} [props.lead] Shown first in the bar. A slot,
+ *        like `children`.
  * @param {React.ReactNode} [props.sheetExtras] Shown right after the sheet
  *        picker — the bookmark star (spec 7.2).
  * @param {React.ReactNode} [props.children] Shown at the end of the bar —
@@ -90,13 +89,8 @@ export function Toolbar({
   return (
     <header className={fileName ? 'topbar has-document' : 'topbar'}>
       <div className="topbar-doc">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <Icon name="pin" size={18} />
-          </span>
-          <span className="brand-name">Punch List</span>
-        </div>
-
+        {/* The brand is the app header's now (presentation/shell): this bar is
+            the drawing's. */}
         {lead}
 
         <label className="btn file-button" title="Open an architectural PDF">

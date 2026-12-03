@@ -1,0 +1,417 @@
+/* =========================================================================
+   REPORTS — see ReportsPage.jsx
+   ========================================================================= */
+
+.report-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.report-builder {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.report-step {
+  padding: 20px 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-step-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  color: var(--text-strong);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.report-step-number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+/* The set being reported on. */
+.report-set {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--sky-200);
+  border-radius: 12px;
+  background: var(--sky-50);
+}
+
+.report-set-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.report-set-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.report-set-text strong {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 14.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.report-set-empty {
+  margin: 0 0 10px;
+  color: var(--text-soft);
+}
+
+.report-chooser {
+  margin-top: 12px;
+}
+
+.report-chooser .drawing-library-title {
+  display: none;
+}
+
+/* Which items: three choices as cards. */
+.report-scopes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.report-scope {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 12px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--dur) ease, background var(--dur) ease, box-shadow var(--dur) ease;
+}
+
+.report-scope:hover {
+  border-color: var(--sky-300);
+}
+
+.report-scope.is-checked {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.report-scope input {
+  margin: 3px 0 0;
+  flex: none;
+}
+
+.report-scope-text,
+.report-option-text {
+  display: grid;
+  gap: 3px;
+  line-height: 1.35;
+}
+
+.report-scope-text strong,
+.report-option-text strong {
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.report-scope-text span,
+.report-option-text span {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.report-options {
+  display: grid;
+  gap: 10px;
+}
+
+.report-option {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.report-option:hover {
+  border-color: var(--sky-300);
+}
+
+.report-option input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex: none;
+}
+
+.report-actions {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 20px 22px 22px;
+  background: var(--slate-50);
+}
+
+.report-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.report-status.is-done {
+  color: var(--status-closed-text);
+  font-weight: 550;
+}
+
+/* --- the preview: what the PDF looks like, drawn small ---------------------------- */
+
+.report-preview {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px dashed var(--sky-300);
+  border-radius: 14px;
+  background:
+    radial-gradient(circle at 1px 1px, rgba(9, 120, 189, 0.1) 1px, transparent 0) 0 0 / 18px 18px,
+    var(--sky-50);
+}
+
+.report-preview-label {
+  margin: 0;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.preview-sheet {
+  display: grid;
+  gap: 8px;
+  padding: 0 0 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow:
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.preview-band {
+  display: grid;
+  gap: 6px;
+  padding: 14px 14px 16px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 12px 12px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px) 0 0 / 12px 12px,
+    #0978bd;
+}
+
+.preview-mark {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.preview-title {
+  width: 62%;
+  height: 10px;
+  border-radius: 3px;
+  background: #ffffff;
+}
+
+.preview-subtitle {
+  width: 40%;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.preview-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.preview-tiles span {
+  height: 26px;
+  border-radius: 4px;
+  background: var(--slate-50);
+  box-shadow: inset 0 3px 0 var(--tile);
+}
+
+.tile-open {
+  --tile: #e8342a;
+}
+
+.tile-review {
+  --tile: #d08700;
+}
+
+.tile-closed {
+  --tile: #1f9d4d;
+}
+
+.tile-late {
+  --tile: #b42318;
+}
+
+.preview-bar {
+  height: 6px;
+  margin: 0 12px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #1f9d4d 0 30%, #d08700 30% 52%, #e8342a 52% 100%);
+}
+
+.preview-line {
+  height: 5px;
+  margin: 0 12px;
+  border-radius: 3px;
+  background: var(--slate-150);
+}
+
+.preview-line.short {
+  width: 55%;
+}
+
+.preview-item {
+  padding: 12px;
+}
+
+.preview-heading {
+  width: 70%;
+  height: 9px;
+  border-radius: 3px;
+  background: var(--slate-800);
+}
+
+.preview-item-body {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+}
+
+.preview-plan {
+  position: relative;
+  height: 64px;
+  border: 1px solid var(--slate-200);
+  border-radius: 4px;
+  background:
+    linear-gradient(var(--slate-300) 2px, transparent 2px) 0 22px / 100% 100% no-repeat,
+    linear-gradient(90deg, var(--slate-300) 2px, transparent 2px) 46% 0 / 100% 100% no-repeat,
+    #ffffff;
+}
+
+.preview-pin {
+  position: absolute;
+  top: 28px;
+  left: 30%;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #e8342a;
+  box-shadow: 0 0 0 5px rgba(232, 52, 42, 0.18);
+}
+
+.preview-facts {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.preview-facts span {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--slate-150);
+}
+
+.preview-facts span:first-child {
+  width: 60%;
+  background: #f3b4ae;
+}
+
+.preview-photos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.preview-photos span {
+  height: 40px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #c9b9a3, #a88f72);
+}
+
+.report-contents {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.report-contents li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 13.5px;
+}
+
+.report-contents svg {
+  flex: none;
+  color: var(--primary);
+}
+
+@media (max-width: 1100px) {
+  .report-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .report-preview {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .report-scopes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

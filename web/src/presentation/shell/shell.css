@@ -1,0 +1,854 @@
+/* =========================================================================
+   THE APP SHELL — header, the project's rail, and the page beside it.
+   See App.jsx and presentation/shell.
+   ========================================================================= */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: 56px minmax(0, 1fr);
+  grid-template-areas:
+    'header header'
+    'nav main';
+  height: 100%;
+  min-height: 0;
+  background: var(--canvas);
+}
+
+/* --- the header --------------------------------------------------------------- */
+
+.app-header {
+  grid-area: header;
+  position: relative;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0 14px 0 10px;
+  background: var(--header);
+  color: #ffffff;
+  box-shadow: 0 1px 0 rgba(4, 39, 66, 0.35), 0 2px 8px rgba(4, 39, 66, 0.12);
+}
+
+.app-header-home {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+}
+
+.app-header-home:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.app-header-home:focus-visible,
+.app-header :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 1px;
+}
+
+.app-header-rule {
+  width: 1px;
+  height: 26px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.app-header-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 14px;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+/* The open project, and the menu of the others. */
+.project-switcher {
+  position: relative;
+  min-width: 0;
+}
+
+.project-switcher-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 340px;
+  height: 44px;
+  padding: 0 10px 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #ffffff;
+  text-align: left;
+}
+
+.project-switcher-button:hover,
+.project-switcher-button[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.project-switcher-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.project-switcher-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.project-switcher-name {
+  overflow: hidden;
+  font-size: 14.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-switcher-role {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+/* Where you are. */
+.app-breadcrumbs {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.app-breadcrumbs ol {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-breadcrumbs li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.app-breadcrumbs li:last-child {
+  flex: 0 1 auto;
+}
+
+.app-crumb {
+  overflow: hidden;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.app-crumb:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.app-crumb.is-current {
+  color: #ffffff;
+  font-weight: 650;
+}
+
+.app-header-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex: none;
+}
+
+/* Sync status and the account, on blue. Prefixed with :root to win over the
+   theme's buttons, which load after this file. */
+:root .app-header .sync-status {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+:root .app-header .session-menu-button {
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: #ffffff;
+}
+
+:root .app-header .session-menu-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+:root .app-header .session-menu-text {
+  display: none;
+}
+
+:root .app-header .avatar {
+  width: 34px;
+  height: 34px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  background: #ffffff;
+  color: var(--sky-700);
+  font-size: 12.5px;
+  font-weight: 750;
+}
+
+.header-error {
+  position: absolute;
+  top: 52px;
+  left: 0;
+  z-index: 40;
+  width: max-content;
+  max-width: 420px;
+  cursor: pointer;
+}
+
+/* --- menus that drop from the header -------------------------------------------- */
+
+.menu-popover {
+  position: fixed;
+  z-index: var(--z-modal, 50);
+  width: 320px;
+  max-height: min(70vh, 520px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  animation: menu-in 120ms ease-out;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.menu-heading {
+  margin: 6px 10px 6px;
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.menu-item:hover {
+  background: var(--slate-100);
+}
+
+.menu-item.is-current {
+  background: var(--primary-soft);
+}
+
+.menu-item.is-current > svg {
+  color: var(--primary);
+}
+
+.menu-item-avatar,
+.menu-item-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--sky-100);
+  color: var(--sky-800);
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.menu-item-icon {
+  background: var(--slate-100);
+  color: var(--text-soft);
+}
+
+.menu-item-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.menu-item-title {
+  overflow: hidden;
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-item-caption {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--border);
+}
+
+/* --- the project's rail --------------------------------------------------------------- */
+
+.app-nav {
+  grid-area: nav;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.app-nav-list {
+  display: grid;
+  gap: 4px;
+  padding: 0 8px;
+}
+
+.app-nav-item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  min-height: 58px;
+  padding: 8px 2px 7px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-soft);
+  transition: background var(--dur) ease, color var(--dur) ease;
+}
+
+.app-nav-item:hover {
+  background: var(--slate-100);
+  color: var(--text-strong);
+}
+
+.app-nav-item.is-active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+/* The active section's marker, on the rail's edge. */
+.app-nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: 12px;
+  left: -8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
+}
+
+.app-nav-label {
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+/* --- the page --------------------------------------------------------------------------- */
+
+.app-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.view-sheets .app-main,
+.view-tasks .app-main {
+  overflow: hidden;
+}
+
+.view-sheets .app-main > .app-body,
+.view-sheets .app-main > .stage {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The bars above a page keep their height, however many rows they wrap to:
+   it is the page below that gives way. */
+.app-main > .topbar,
+.app-main > .banner-row,
+.app-main > .page-header,
+.tasks-page > .page-header,
+.tasks-page > .banner-row {
+  flex: none;
+}
+
+.page {
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 26px 32px 48px;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-bottom: 22px;
+}
+
+.tasks-page .page-header {
+  margin: 0;
+  padding: 22px 32px 14px;
+}
+
+.page-header-text {
+  min-width: 0;
+  max-width: 76ch;
+}
+
+.page-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.page-title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: 28px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.page-description {
+  margin: 8px 0 0;
+  color: var(--text-soft);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.page-description strong {
+  color: var(--text-strong);
+  font-weight: 650;
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.tasks-page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.tasks-page > .tasks-view {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
+.tasks-page > .banner-row {
+  padding: 0 32px 10px;
+}
+
+/* --- cards --------------------------------------------------------------------------------- */
+
+.card {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.card-title {
+  margin: 0 0 12px;
+  color: var(--text-strong);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* --- home ------------------------------------------------------------------------------------ */
+
+.home-continue {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--sky-200);
+  border-radius: 14px;
+  background: linear-gradient(90deg, var(--sky-50), var(--surface));
+  box-shadow: var(--shadow-sm);
+}
+
+.home-continue-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.home-continue-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.home-continue-text strong {
+  color: var(--text-strong);
+  font-size: 14.5px;
+}
+
+.home-continue-text span {
+  overflow: hidden;
+  color: var(--text-soft);
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  display: grid;
+  gap: 4px;
+  padding: 16px 18px 15px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
+  text-align: left;
+  transition: border-color var(--dur) ease, box-shadow var(--dur) ease, transform var(--dur) ease;
+}
+
+.stat-card:hover {
+  border-color: var(--sky-300);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.stat-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--slate-400);
+}
+
+.stat-open .stat-dot {
+  background: #e8342a;
+}
+
+.stat-review .stat-dot {
+  background: #d08700;
+}
+
+.stat-closed .stat-dot {
+  background: #1f9d4d;
+}
+
+.stat-overdue .stat-dot {
+  background: #b42318;
+  box-shadow: 0 0 0 3px #fde3e1;
+}
+
+.stat-value {
+  color: var(--text-strong);
+  font-size: 32px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.stat-overdue .stat-value {
+  color: var(--status-open-text);
+}
+
+.stat-hint {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.home-side {
+  display: grid;
+  gap: 20px;
+}
+
+.home-drawings .drawing-library {
+  margin: 0;
+}
+
+.home-drawings .drawing-library-title {
+  margin-top: 0;
+}
+
+.progress-figure {
+  margin: 0 0 10px;
+  color: var(--text-soft);
+  font-size: 14px;
+}
+
+.progress-figure strong {
+  color: var(--text-strong);
+  font-size: 26px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.progress-bar {
+  display: flex;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--slate-150);
+}
+
+.progress-closed {
+  background: #1f9d4d;
+}
+
+.progress-review {
+  background: #d08700;
+}
+
+.progress-open {
+  background: #e8342a;
+}
+
+.home-shortcuts {
+  display: grid;
+  gap: 4px;
+  padding-bottom: 12px;
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.shortcut:hover {
+  background: var(--slate-50);
+  color: var(--primary);
+}
+
+.shortcut-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.shortcut-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.shortcut-text strong {
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.shortcut-text span {
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+/* --- narrower screens ------------------------------------------------------------------------ */
+
+@media (max-width: 1100px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-breadcrumbs li:not(:last-child) {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .home-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page {
+    padding: 20px 16px 40px;
+  }
+
+  .tasks-page .page-header {
+    padding: 18px 16px 12px;
+  }
+
+  .page-title {
+    font-size: 24px;
+  }
+
+  .app-breadcrumbs {
+    display: none;
+  }
+}
+
+/* A phone: the rail moves to the bottom of the screen, as an app's tab bar. */
+@media (max-width: 640px) {
+  .app-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 52px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'header'
+      'main'
+      'nav';
+  }
+
+  .app-header .logo-name,
+  .project-switcher-role {
+    display: none;
+  }
+
+  .project-switcher-button {
+    max-width: 52vw;
+  }
+
+  .app-nav {
+    padding: 4px 0 calc(4px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    border-right: 0;
+  }
+
+  .app-nav-list {
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+
+  .app-nav-item {
+    min-height: 52px;
+  }
+
+  .app-nav-item.is-active::before {
+    top: -4px;
+    bottom: auto;
+    left: 20%;
+    right: 20%;
+    width: auto;
+    height: 3px;
+    border-radius: 0 0 3px 3px;
+  }
+
+  .home-stats {
+    gap: 10px;
+  }
+
+  .stat-value {
+    font-size: 26px;
+  }
+
+  .home-continue {
+    flex-wrap: wrap;
+  }
+
+  .home-continue .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

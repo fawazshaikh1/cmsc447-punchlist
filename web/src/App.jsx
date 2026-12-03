@@ -19,7 +19,6 @@ import { useSheetNames } from './presentation/sheets/useSheetNames';
 import { RenameSheetDialog } from './presentation/sheets/RenameSheetDialog';
 import { SessionContext } from './presentation/session/useSession';
 import { TasksView } from './presentation/tasks/TasksView';
-import { ViewSwitch } from './presentation/tasks/ViewSwitch';
 import { CommentsSection } from './presentation/comments/CommentsSection';
 import { useBookmarks } from './presentation/bookmarks/useBookmarks';
 import { BookmarkStar } from './presentation/bookmarks/BookmarkStar';
@@ -32,6 +31,12 @@ import { RevisionControls } from './presentation/revisions/RevisionControls';
 import { useCarryForward } from './presentation/revisions/useCarryForward';
 import { CarryForwardBanner } from './presentation/revisions/CarryForwardBanner';
 import { SyncStatus } from './presentation/offline/SyncStatus';
+import { AppHeader } from './presentation/shell/AppHeader';
+import { ProjectNav } from './presentation/shell/ProjectNav';
+import { ProjectHome } from './presentation/shell/ProjectHome';
+import { PageHeader } from './presentation/shell/PageHeader';
+import { ReportsPage } from './presentation/reports/ReportsPage';
+import './presentation/shell/shell.css';
 import { documentNameOf } from './domain/documents/sheetNames';
 import { PIN_KIND } from './domain/annotations';
 import { ToolRegistry } from './domain/tools';
@@ -62,14 +67,26 @@ import './presentation/tools';
 /**
  * Application shell.
  *
- * Three regions: a top bar for the document and how it leaves, a tool rail down
- * the left, and the sheet with its properties panel. `SheetViewer` renders the
+ * ===========================================================================
+ * THE LAYOUT
+ * ===========================================================================
+ *   header   the mark (Home, from anywhere), the project and every other one,
+ *            where you are, sync status and the account menu
+ *   rail     the project's sections: Home, Sheets, Tasks, Reports
+ *   page     the section showing
+ *
+ * Sheets is the drawing: its own bar for the drawing and how it leaves, a tool
+ * rail, and the sheet with its properties panel. `SheetViewer` renders the
  * last three as siblings so they are direct children of the `.app-body` grid —
  * which is what lets the panel become a slide-over at tablet width without any
  * of them being re-nested.
  *
- * Still only a shell: routing, a project picker and sign-in all land in Sprint
- * 2. What matters architecturally is that replacing it touches nothing below.
+ * Signing in lands on Home in server mode, and Home is one tap away from any
+ * section: before the header there was no way back to the start but to sign
+ * out and in again. Browser mode has no project, so no Home or Tasks: it opens
+ * on Sheets.
+ *
+ * What matters architecturally is that replacing this touches nothing below.
  * The domain and infrastructure tiers have no idea this file exists.
  */
 export default function App() {
@@ -97,11 +114,12 @@ export default function App() {
   const sheetNames = useSheetNames({ documentName, sourceFile, pageCount, libraryVersion: library.version });
   const [renamingSheet, setRenamingSheet] = useState(false);
 
-  // Sheets or Tasks (spec 6.1). The Tasks tab is a project's, so it exists in
-  // server mode only — in browser mode there is no project to list.
+  // Which section is showing. Home and Tasks are a project's (spec 6.1), so
+  // they exist in server mode only — in browser mode there is no project.
   const tasksAvailable = Boolean(taskRepository && project);
-  const [view, setView] = useState('sheets');
-  const showingTasks = tasksAvailable && view === 'tasks';
+  const [view, setView] = useState(() => (tasksAvailable ? 'home' : 'sheets'));
+  const sections = tasksAvailable ? PROJECT_SECTIONS : DEVICE_SECTIONS;
+  const goHome = useCallback(() => setView(tasksAvailable ? 'home' : 'sheets'), [tasksAvailable]);
 
   // Whether the side panel is showing. Lives here rather than in SheetViewer
   // because the `.app-body` grid needs it too, to give the stage the panel's
@@ -318,8 +336,87 @@ export default function App() {
     });
   }, [handleExportFlat]);
 
+  // ---------------------------------------------------------------------------
+  // GETTING AROUND
+  // ---------------------------------------------------------------------------
+  // Opening a drawing from Home — from the project's list or from this device
+  // — goes straight to it. Choosing one on the Reports page does not: the
+  // report is of the open set, and the page stays to make it.
+  const { openFromDisk } = library;
+  const openFileOnSheets = useCallback(
+    (file) => {
+      setView('sheets');
+      void openFromDisk(file);
+    },
+    [openFromDisk],
+  );
+  const openDrawingOnSheets = useCallback(
+    (drawing) => {
+      setView('sheets');
+      void openFromLibrary(drawing);
+    },
+    [openFromLibrary],
+  );
+
+  // What a report is made of, read when its button is pressed.
+  const reportRequest = useCallback(
+    () => ({
+      sourceFile,
+      documentName,
+      pageCount,
+      sheetIdFor,
+      sheetLabelFor: (index) => sheetNumberFor(documentName, index),
+      sheetTitleFor: (index) => labelOf(documentName, index),
+      projectName: project?.name ?? '',
+    }),
+    [sourceFile, documentName, pageCount, sheetIdFor, sheetNumberFor, labelOf, project],
+  );
+
+  const section = sections.find((candidate) => candidate.id === view) ?? sections[0];
+  const crumbs = [
+    { label: section.label, onClick: () => setView(section.id) },
+    ...(view === 'sheets' && fileName ? [{ label: fileName }] : []),
+  ];
+
+  const banners =
+    (error || exportError || exportPrecheckError || exportMessage || library.busy || library.notice || library.error || carry.visible) && (
+      <div className="banner-row">
+        <CarryForwardBanner carry={carry} documentName={documentName} />
+        {library.busy && (
+          <p className="notice" role="status">
+            <Icon name="upload" size={18} /> {library.busy}
+          </p>
+        )}
+        {library.notice && (
+          <p className="notice" role="status">
+            <Icon name="check" size={18} /> {library.notice}
+          </p>
+        )}
+        {library.error && (
+          <p className="error" role="alert">
+            <Icon name="alert" size={18} /> {library.error}
+          </p>
+        )}
+        {error && (
+          <p className="error">
+            <Icon name="alert" size={18} /> {error}
+          </p>
+        )}
+        {(exportError || exportPrecheckError) && (
+          <p className="error">
+            <Icon name="alert" size={18} /> Export failed: {exportError ?? exportPrecheckError}
+          </p>
+        )}
+        {exportMessage && (
+          <p className="notice">
+            <Icon name="check" size={18} /> {exportMessage}
+          </p>
+        )}
+      </div>
+    );
+
   return (
-    <div className={showingTasks ? 'app tasks-mode' : 'app'}>
+    <div className={`app-shell view-${section.id}`}>
       {dialog}
       {sendBack.dialog}
       {renamingSheet && (
@@ -334,157 +431,230 @@ export default function App() {
         />
       )}
 
-      <Toolbar
-        fileName={fileName}
-        documentName={documentName}
-        pageCount={pageCount}
-        pageIndex={pageIndex}
-        scale={scale}
-        isLoading={isLoading}
-        onOpenFile={(file) => void library.openFromDisk(file)}
-        onSelectPage={(index) => void openPage(index)}
-        onZoomIn={zoomIn}
-        onZoomOut={zoomOut}
-        onResetZoom={resetZoom}
-        onRotate={rotateClockwise}
-        onExport={page ? handleExport : undefined}
-        // Offered only to a role that may lock markups — RoleEditPolicy decides,
-        // and the server refuses it from anyone else regardless.
-        onExportFlat={page && editor.canIssue().allowed ? onExportFlatClicked : undefined}
-        isExporting={isExporting}
-        sheetLabelFor={sheetNames.labelFor}
-        onRenameSheet={page && sheetNames.canRename ? () => setRenamingSheet(true) : undefined}
-        lead={tasksAvailable ? <ViewSwitch view={view} onChange={setView} /> : null}
-        sheetExtras={
-          bookmarks.available && sheetId ? (
-            <BookmarkStar starred={bookmarks.isStarred(sheetId)} onToggle={() => void bookmarks.toggle(sheetId)} />
-          ) : null
-        }
-      >
-        {bookmarks.available && (
-          <BookmarksMenu starred={bookmarks.ids} describe={describeSheet} sheets={allNamedSheets} onGo={goTo} />
-        )}
-        <LibraryButton
-          onOpen={(drawing) => void library.openFromLibrary(drawing)}
-          version={library.version}
-          onChanged={library.changed}
-          openName={documentName}
-          rowExtras={rowExtras}
-        />
+      <AppHeader onHome={goHome} crumbs={crumbs}>
         <SyncStatus />
         <SessionMenu />
-      </Toolbar>
+      </AppHeader>
 
-      {(error || exportError || exportPrecheckError || exportMessage || library.busy || library.notice || library.error || carry.visible) && (
-        <div className="banner-row">
-          <CarryForwardBanner carry={carry} documentName={documentName} />
-          {library.busy && (
-            <p className="notice" role="status">
-              <Icon name="upload" size={18} /> {library.busy}
-            </p>
-          )}
-          {library.notice && (
-            <p className="notice" role="status">
-              <Icon name="check" size={18} /> {library.notice}
-            </p>
-          )}
-          {library.error && (
-            <p className="error" role="alert">
-              <Icon name="alert" size={18} /> {library.error}
-            </p>
-          )}
-          {error && (
-            <p className="error">
-              <Icon name="alert" size={18} /> {error}
-            </p>
-          )}
-          {(exportError || exportPrecheckError) && (
-            <p className="error">
-              <Icon name="alert" size={18} /> Export failed: {exportError ?? exportPrecheckError}
-            </p>
-          )}
-          {exportMessage && (
-            <p className="notice">
-              <Icon name="check" size={18} /> {exportMessage}
-            </p>
-          )}
-        </div>
-      )}
+      <ProjectNav items={sections} view={section.id} onChange={setView} />
 
-      {showingTasks ? (
-        <TasksView
-          sheetLabelFor={labelOf}
-          sheetsFor={sheetsFor}
-          openSheet={page && documentName ? { documentName, pageIndex } : null}
-          onOpenOnSheet={goTo}
-          // The conversation about the open task, as on its sheet (spec 7.1).
-          renderTaskExtras={(row, onChanged) => (
-            <>
-              <ItemPhotosSection annotation={row.annotation} onChanged={onChanged} />
-              <CommentsSection annotation={row.annotation} onPosted={onChanged} />
-            </>
-          )}
-          // Putting accidents right, for admins (spec 8.2, 8.3).
-          renderAdminTools={(onChanged) => <ReversalsTools sheetLabelFor={labelOf} onChanged={onChanged} />}
-          gate={sendBack.gate}
-          onCreateOnSheet={({ documentName: drawing, pageIndex: index, description }) =>
-            goTo({ documentName: drawing, pageIndex: index, armTool: pinToolId, prefill: description })
-          }
-        />
-      ) : page && sheetId ? (
-        <div className={panelOpen ? 'app-body' : 'app-body no-panel'}>
-          <SheetViewer
-            sheetId={sheetId}
-            documentName={documentName}
-            page={page}
-            scale={scale}
-            rotation={rotation}
-            panelOpen={panelOpen}
-            onPanelOpenChange={setPanelOpen}
-            onZoomTo={zoomTo}
-            pageIndex={pageIndex}
-            pageCount={pageCount}
-            sheetIdFor={sheetIdFor}
-            sheetNumberFor={sheetNames.numberFor}
-            onSelectPage={(index) => void openPage(index)}
-            arrival={arrival}
-            onArrived={() => setTarget(null)}
-            gate={sendBack.gate}
-          />
-        </div>
-      ) : (
-        <div className="stage stage-empty">
-          {!isLoading && (
-            <div className="empty-state">
-              <h1>Mark up a drawing, issue it as a PDF</h1>
-              <p>
-                Open an architectural or engineering PDF to begin. <WhereWorkIsSaved />
-              </p>
-              <DrawingList
+      <main className="app-main">
+        {section.id === 'home' && (
+          <>
+            {banners}
+            <ProjectHome
+              onOpenFile={openFileOnSheets}
+              onOpenDrawing={openDrawingOnSheets}
+              libraryVersion={library.version}
+              onLibraryChanged={library.changed}
+              rowExtras={rowExtras}
+              openName={page ? documentName : null}
+              openSheet={page ? sheetNames.numberFor(documentName, pageIndex) : null}
+              onGo={setView}
+            />
+          </>
+        )}
+
+        {section.id === 'tasks' && (
+          <div className="tasks-page">
+            <PageHeader
+              title="Tasks"
+              description="Every punch item on the project — on every drawing, and off them."
+              actions={
+                <button type="button" className="btn" onClick={() => setView('reports')}>
+                  <Icon name="report" size={18} />
+                  <span className="btn-label">Generate report</span>
+                </button>
+              }
+            />
+            {banners}
+            <TasksView
+              sheetLabelFor={labelOf}
+              sheetsFor={sheetsFor}
+              openSheet={page && documentName ? { documentName, pageIndex } : null}
+              onOpenOnSheet={goTo}
+              // The conversation about the open task, as on its sheet (spec 7.1).
+              renderTaskExtras={(row, onChanged) => (
+                <>
+                  <ItemPhotosSection annotation={row.annotation} onChanged={onChanged} />
+                  <CommentsSection annotation={row.annotation} onPosted={onChanged} />
+                </>
+              )}
+              // Putting accidents right, for admins (spec 8.2, 8.3).
+              renderAdminTools={(onChanged) => <ReversalsTools sheetLabelFor={labelOf} onChanged={onChanged} />}
+              gate={sendBack.gate}
+              onCreateOnSheet={({ documentName: drawing, pageIndex: index, description }) =>
+                goTo({ documentName: drawing, pageIndex: index, armTool: pinToolId, prefill: description })
+              }
+            />
+          </div>
+        )}
+
+        {section.id === 'reports' && (
+          <>
+            {banners}
+            <ReportsPage
+              hasDrawing={Boolean(page)}
+              isLoading={isLoading}
+              documentName={documentName}
+              pageCount={pageCount}
+              request={reportRequest}
+              chooser={
+                tasksAvailable ? (
+                  <DrawingList
+                    onOpen={(drawing) => void openFromLibrary(drawing)}
+                    version={library.version}
+                    onChanged={library.changed}
+                    openName={documentName}
+                  />
+                ) : (
+                  <label className="btn file-button">
+                    <Icon name="upload" size={18} />
+                    <span className="btn-label">Open a drawing set</span>
+                    <input
+                      type="file"
+                      accept="application/pdf"
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        if (file) void openFromDisk(file);
+                        event.target.value = '';
+                      }}
+                    />
+                  </label>
+                )
+              }
+            />
+          </>
+        )}
+
+        {section.id === 'sheets' && (
+          <>
+            <Toolbar
+              fileName={fileName}
+              documentName={documentName}
+              pageCount={pageCount}
+              pageIndex={pageIndex}
+              scale={scale}
+              isLoading={isLoading}
+              onOpenFile={(file) => void library.openFromDisk(file)}
+              onSelectPage={(index) => void openPage(index)}
+              onZoomIn={zoomIn}
+              onZoomOut={zoomOut}
+              onResetZoom={resetZoom}
+              onRotate={rotateClockwise}
+              onExport={page ? handleExport : undefined}
+              // Offered only to a role that may lock markups — RoleEditPolicy decides,
+              // and the server refuses it from anyone else regardless.
+              onExportFlat={page && editor.canIssue().allowed ? onExportFlatClicked : undefined}
+              isExporting={isExporting}
+              sheetLabelFor={sheetNames.labelFor}
+              onRenameSheet={page && sheetNames.canRename ? () => setRenamingSheet(true) : undefined}
+              sheetExtras={
+                bookmarks.available && sheetId ? (
+                  <BookmarkStar starred={bookmarks.isStarred(sheetId)} onToggle={() => void bookmarks.toggle(sheetId)} />
+                ) : null
+              }
+            >
+              {bookmarks.available && (
+                <BookmarksMenu starred={bookmarks.ids} describe={describeSheet} sheets={allNamedSheets} onGo={goTo} />
+              )}
+              <LibraryButton
                 onOpen={(drawing) => void library.openFromLibrary(drawing)}
                 version={library.version}
                 onChanged={library.changed}
+                openName={documentName}
                 rowExtras={rowExtras}
               />
-              <ol className="empty-steps">
-                <li>Pick a tool from the left, then tap the drawing to place a markup.</li>
-                <li>
-                  Add a photo straight from the camera, or from a file, and it lands on the
-                  sheet where you tapped.
-                </li>
-                <li>
-                  Zoom, rotate and change sheets &mdash; every markup holds its exact point on
-                  the drawing. Reload and they come back.
-                </li>
-                <li>
-                  Issue the PDF and open it in Acrobat, Bluebeam or PlanGrid. The original
-                  drawing is never modified.
-                </li>
-              </ol>
-            </div>
-          )}
-        </div>
-      )}
+              {page && (
+                // The punch list as a PDF with photos — anyone's, any time,
+                // locking nothing. Issue PDF is the admin's, and seals.
+                <button type="button" className="btn report-button" onClick={() => setView('reports')} title="Make a punch list report: a PDF with every item's location, details and photos">
+                  <Icon name="report" size={18} />
+                  <span className="btn-label">Report</span>
+                </button>
+              )}
+            </Toolbar>
+
+            {banners}
+
+            {page && sheetId ? (
+              <div className={panelOpen ? 'app-body' : 'app-body no-panel'}>
+                <SheetViewer
+                  sheetId={sheetId}
+                  documentName={documentName}
+                  page={page}
+                  scale={scale}
+                  rotation={rotation}
+                  panelOpen={panelOpen}
+                  onPanelOpenChange={setPanelOpen}
+                  onZoomTo={zoomTo}
+                  pageIndex={pageIndex}
+                  pageCount={pageCount}
+                  sheetIdFor={sheetIdFor}
+                  sheetNumberFor={sheetNames.numberFor}
+                  onSelectPage={(index) => void openPage(index)}
+                  arrival={arrival}
+                  onArrived={() => setTarget(null)}
+                  gate={sendBack.gate}
+                />
+              </div>
+            ) : (
+              <div className="stage stage-empty">
+                {isLoading ? (
+                  <p className="stage-loading" role="status">
+                    <span className="spinner" aria-hidden="true" /> Opening the drawing…
+                  </p>
+                ) : (
+                  <div className="empty-state">
+                    <span className="empty-state-icon" aria-hidden="true">
+                      <Icon name="plans" size={28} />
+                    </span>
+                    <h1>Open a drawing set</h1>
+                    <p>
+                      Pick a sheet set to mark up. <WhereWorkIsSaved />
+                    </p>
+                    <DrawingList
+                      onOpen={(drawing) => void library.openFromLibrary(drawing)}
+                      version={library.version}
+                      onChanged={library.changed}
+                      rowExtras={rowExtras}
+                    />
+                    <ol className="empty-steps">
+                      <li>Pick a tool from the rail on the left, then tap the drawing to place a markup.</li>
+                      <li>
+                        Add a photo straight from the camera, or from a file, and it lands on the
+                        sheet where you tapped.
+                      </li>
+                      <li>
+                        Zoom, rotate and change sheets &mdash; every markup holds its exact point on
+                        the drawing. Reload and they come back.
+                      </li>
+                      <li>
+                        Make a report with every item&rsquo;s location and photos, or issue the PDF
+                        and open it in Acrobat, Bluebeam or PlanGrid. The original drawing is never
+                        modified.
+                      </li>
+                    </ol>
+                  </div>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </main>
     </div>
   );
 }
+
+/**
+ * The project's sections, in the rail's order. Home and Tasks need a project;
+ * on this device alone there are only the sheets and their reports.
+ */
+const PROJECT_SECTIONS = Object.freeze([
+  { id: 'home', label: 'Home', icon: 'home', hint: 'The project at a glance' },
+  { id: 'sheets', label: 'Sheets', icon: 'plans', hint: 'Mark up the drawings' },
+  { id: 'tasks', label: 'Tasks', icon: 'tasks', hint: 'Every item, on every drawing' },
+  { id: 'reports', label: 'Reports', icon: 'report', hint: 'The punch list as a PDF, with photos' },
+]);
+
+const DEVICE_SECTIONS = Object.freeze(PROJECT_SECTIONS.filter((item) => item.id === 'sheets' || item.id === 'reports'));

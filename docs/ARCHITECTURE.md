@@ -792,8 +792,8 @@ keeps them with the project, and uses them wherever a sheet is named.
 
 ## The Tasks tab
 
-Every task in the project in one list (spec 6): **Sheets / Tasks** in the top
-bar, server mode only.
+Every task in the project in one list (spec 6): **Tasks** in the project's
+rail (see "The app shell"), server mode only.
 
 | Piece | What it does |
 |---|---|
@@ -982,6 +982,92 @@ device, then the API restarted — the new pin synced with its history's own
 times, and an edit to a pin changed in the meantime was listed as not
 applied, with the office's version kept.
 
+## The app shell, the sky theme and the logo
+
+What the product looks like, and how to get around it: a sky-blue header and
+white work surfaces, a rail of the project's sections down the left, and one
+tap back to the start from anywhere.
+
+| Piece | What it does |
+|---|---|
+| `presentation/shell/AppHeader` | the mark (Home, from anywhere), the open project, where you are — the section and the drawing — and, through a slot, sync status and the account menu |
+| `presentation/shell/ProjectSwitcher` | the open project and every other one; choosing one opens it at once (`SessionGate` keys the app by project), "All projects" goes to the list |
+| `presentation/shell/ProjectNav` | Home, Sheets, Tasks, Reports — tabs, with the arrow keys; a bottom tab bar on a phone |
+| `presentation/shell/ProjectHome` | the project's front page: open, ready for review, closed and overdue, progress, the drawings, and the next thing to do |
+| `presentation/shell/PageHeader`, `useDismiss`, `useProjectSummary` | a page's title and actions; closing a menu on a press outside or Escape; the counts on Home |
+| `presentation/brand/Logo` | the mark — a location pin with a tick in it over a drawing's dimension line — and the name; the same geometry is the favicon and is drawn in the report |
+| `presentation/theme/sky-theme.css` | the look, laid over `index.css`'s tokens |
+
+- **Signing in lands on Home**, and before the header the only way back to it
+  was to sign out and in again. Browser mode has no project, so no Home or
+  Tasks: it opens on Sheets, and the rail offers Sheets and Reports.
+- **The theme is a file.** `index.css` gives every colour token one job
+  (surfaces darkest first, then text, strongest last); `sky-theme.css` keeps
+  the jobs and swaps the values, then adds semantic tokens (`--surface`,
+  `--border`, `--primary`, `--text-muted` …) that the shell and the newer
+  components use. A component styled with the tokens is themed with no edit,
+  and a different look is a different file and one import line in `main.jsx`.
+- **Status colours stay data.** Red, amber and green mean open, ready for
+  review and closed — in the pins, the lists and the report. The interface's
+  blue is the one colour that means "you can do this".
+- **The tools float.** The tool rail is a white dock over the sheet rather than
+  a column of its own, so the drawing gets the width and the tools read apart
+  from the project's rail. The drawing's own bar (`Toolbar`) is the drawing's:
+  the brand moved to the header, and the header's trail names the open
+  drawing.
+
+## The markup colour picker
+
+Any colour for a markup, picked the way a paint program picks one.
+
+| Piece | What it does |
+|---|---|
+| `domain/colour/Colour` | hex ⇄ hue, saturation and value; never rounds HSV, so a colour taken apart and put back is the same hex code; which text reads on it |
+| `domain/colour/HueDisc` | the disc's geometry — angle is hue (red to the right, anticlockwise), distance is saturation — and painting it into a pixel buffer |
+| `domain/colour/RecentColours` | the last eight colours used, newest first |
+| `presentation/colour/MarkupStyleControl` | the rail's one style button — the colour and line on it — opening the panel |
+| `presentation/colour/ColourPicker`, `HueDiscField`, `useRecentColours`, `markupColours` | the disc, brightness, the hex box, the eyedropper where the browser has one, the punch colours, basic colours and recent ones |
+
+- **The maths is in the domain**, so the component paints what it is given
+  and reports where the pointer is; `verify-colour` checks that a colour is
+  drawn where it is read back from.
+- **Dragging previews; letting go chooses.** Choosing restyles the selected
+  markup (one undoable, recorded edit, through `EditorService.restyle`), so a
+  drag across the disc is one change, not sixty.
+- It hands the editor a whole `MarkupStyle`, exactly as the four swatches it
+  replaced did — the same seam, so nothing behind it changed.
+
+## The punch list report
+
+The punch list as a PDF — a cover with the totals, the list of items, then a
+page per item with where it is on the drawing and its photos — for anyone on
+the project, at any time.
+
+| Piece | What it does |
+|---|---|
+| `domain/reports` | `ReportScope` (all, open and ready for review, open only), `ItemSummary` (open, ready, closed, overdue — the cover and Home), `PunchListReport` (the decided report, plain data) |
+| `domain/services/ReportService` | collects the set's items, numbers them as on the drawing, keeps the chosen ones, finds each one's point on its sheet, and hands the report to a renderer |
+| `domain/ports/ReportRenderer` | the CONTRACT; `infrastructure/reports/PdfLibReportRenderer` is the PDF |
+| `infrastructure/reports/planView` | the drawing around an item, and the whole sheet as a key plan |
+| `presentation/reports` | `ReportsPage`, `useReport`, `downloadPdf`; the **Report** button in the drawing's bar opens it |
+
+- **A report is not an export.** Issue PDF writes the markups into the drawing,
+  records the export and locks them — an admin's act. A report is a read:
+  no export record, no seal, nothing anyone needs a role for beyond being on
+  the project. It is its own service rather than a flag on the one that seals.
+- **Numbers come from the whole set**, through the same `assignOrdinals` as the
+  drawing and the schedule, before anything is left out — a report of open
+  items still calls pin 7 "7".
+- **The drawing is embedded once per sheet, and clipped.** Each sheet becomes
+  one form; every view draws that form scaled into a clipping rectangle, so
+  twenty items on a floor plan do not carry twenty copies of it, and the views
+  stay vector. A sheet with `/Rotate` is drawn turned, as viewers show it.
+- Photos and locations are options, and a photo whose bytes are gone is a
+  named gap, not a failed report.
+
+`npm run verify -- colour`, `npm run verify -- report`, and
+`e2e-server/shell-and-report.spec.js`.
+
 ## Staying current
 
 With a team on one server, the open sheet is re-read — markups, who last
@@ -1004,8 +1090,9 @@ Two end-to-end jobs drive the real app in Chromium with Playwright:
   fresh Postgres: one path through each feature that needs the server — the
   Tasks tab and its CSV, a comment and its reply surviving a reload, a starred
   sheet and finding one by number, sending a task back and restoring a deleted
-  one, an item's photo on its page in the issued PDF, and carrying an item to
-  a revised set. Each test signs up its own admin and starts its own project
+  one, an item's photo on its page in the issued PDF, carrying an item to
+  a revised set, a punch list report with an item's photo, getting home and
+  to another project, and a colour from the picker reaching the server. Each test signs up its own admin and starts its own project
   through the API, so the tests never share data and the database is never
   reset. `playwright.server.config.js` starts both servers.
 
@@ -1048,7 +1135,7 @@ web/src/
                                TrashRepository, IssueRepository,
                                ItemPhotoRepository, RevisionRepository,
                                OfflineStore, SyncLock, ServerProbe,
-                               AppShell — all CONTRACTS
+                               AppShell, ReportRenderer — all CONTRACTS
     documents/                 sheetNames — how a sheet is named, and read back
     tasks/                     the Tasks tab's rows, sorts, groups and CSV
     comments/                  Comment, threadsOf — a task's conversation
@@ -1061,6 +1148,11 @@ web/src/
     sheets/                    SheetName, SheetNames, findSheetName — what a
                                sheet is called, read from its title block;
                                searchSheets — finding one by its number
+    reports/                   the punch list report: ReportScope,
+                               ItemSummary (the totals on the cover and
+                               on Home), PunchListReport
+    colour/                    Colour (hex ⇄ HSV), HueDisc (the picker's
+                               geometry), RecentColours
     punchlist/                 the schedule (PunchListRegistry, ordinals) and
                                the on-screen list (TaskList), sharing numbers
     upload/                    browser work reaching the server: markups,
@@ -1073,7 +1165,9 @@ web/src/
                                Project, Member, ProjectRole
     library/                   LibraryDrawing, who may change a project's
                                drawings and which opened ones belong there
-    services/                  AnnotationService (the tap->PdfPoint rule),
+    services/                  ReportService (the report — a read, never a
+                               seal),
+                               AnnotationService (the tap->PdfPoint rule),
                                EditorService (the ONLY writer),
                                ExportService
 
@@ -1090,6 +1184,9 @@ web/src/
     auth/                      HttpAccountRepository, HttpProjectRepository
     media/                     IndexedDbMediaStore, HttpMediaStore,
                                CanvasImageProcessor
+    reports/                   PdfLibReportRenderer — the report as a PDF;
+                               planView — the drawing around an item, and
+                               the key plan
     library/                   HttpDrawingLibrary — a project's drawings
     sheets/                    HttpSheetNameRepository — a project's sheet names
     tasks/                     HttpTaskRepository — locks, last changes, history
@@ -1103,6 +1200,12 @@ web/src/
 
   presentation/                TIER 1 — React
     ServiceContainer.jsx       COMPOSITION ROOT — the only wiring file
+    shell/                     the header, the project switcher, the rail of
+                               sections, Home, a page's header
+    brand/                     Logo — the mark and the name
+    colour/                    the markup colour picker: the rail's style
+                               button, the hue disc, recent colours
+    reports/                   the Reports page and making the PDF
     session/                   sign-in, project choice, people, account menu
     hooks/                     document / view state / annotations / drawing / export
     gestures/                  pinch-zoom and two-finger pan (SCRUM-48)
@@ -1110,15 +1213,15 @@ web/src/
                                the keys that pick tools (ToolShortcutRegistry)
     sheets/                    sheet names: loading, reading, renaming
     tasks/                     the Tasks tab: list, panel, new task, bulk edit
-    theme/                     field-theme.css — the light, industrial look,
-                               laid over index.css's colour tokens
+    theme/                     sky-theme.css — sky blue and white, laid
+                               over index.css's colour tokens
     comments/                  CommentsSection — the thread under a task
     bookmarks/                 the star, the Bookmarks menu and sheet search
     reversals/                 send back, Recently deleted, Issue history
     itemphotos/                an item's photos, in the side and task panels
     revisions/                 Rev N badges, Upload revision, carrying items
                                forward
-    offline/                   the top bar's sync status and what is waiting
+    offline/                   the header's sync status and what is waiting
     punchlist/                 the punch list view and its loader
     library/                   the project's drawings: the list, the top-bar
                                dialog, opening from disk or from the server
@@ -1138,7 +1241,7 @@ web/e2e/                       end to end in the browser alone (Playwright)
 web/e2e-server/                end to end against the Go API and Postgres
 
 web/scripts/
-  verify-all.mjs               npm run verify — runs every verify-*.mjs (28
+  verify-all.mjs               npm run verify — runs every verify-*.mjs (32
                                suites); `npm run verify -- photos` runs one
   verify-*.mjs                 one suite per behaviour, no framework
 
