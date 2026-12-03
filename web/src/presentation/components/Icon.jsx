@@ -161,6 +161,94 @@ const PATHS = {
       <path d="M12.8 11.2l1.6 1.6-1.6 1.6" />
     </>
   ),
+
+  // --- the app shell: where you are and where you can go --------------------
+  home: (
+    <>
+      <path d="M3.5 10.5L12 4l8.5 6.5" />
+      <path d="M5.5 9v10.5h13V9" />
+      <path d="M10 19.5v-5h4v5" />
+    </>
+  ),
+  // A folded plan — the drawings.
+  plans: (
+    <>
+      <path d="M3.5 6.5l5.5-2 6 2 5.5-2v13l-5.5 2-6-2-5.5 2z" />
+      <path d="M9 4.5v13M15 6.5v13" />
+    </>
+  ),
+  tasks: (
+    <>
+      <path d="M10 6.5h10M10 12h10M10 17.5h10" />
+      <path d="M3.8 6.6l1.4 1.4 2.4-2.6M3.8 12.1l1.4 1.4 2.4-2.6M3.8 17.6l1.4 1.4 2.4-2.6" />
+    </>
+  ),
+  report: (
+    <>
+      <path d="M13.5 3.5H7A1.5 1.5 0 0 0 5.5 5v14A1.5 1.5 0 0 0 7 20.5h10a1.5 1.5 0 0 0 1.5-1.5V8.5z" />
+      <path d="M13.5 3.5v5h5" />
+      <path d="M9 17v-2.5M12 17v-5M15 17v-3.5" />
+    </>
+  ),
+  people: (
+    <>
+      <circle cx="9" cy="8.5" r="3" />
+      <path d="M3.5 19.5a5.5 5.5 0 0 1 11 0" />
+      <path d="M15.5 5.8a3 3 0 0 1 0 5.4" />
+      <path d="M17 14.3a5.5 5.5 0 0 1 3.5 5.2" />
+    </>
+  ),
+  building: (
+    <>
+      <path d="M4.5 20.5V5.5A1.5 1.5 0 0 1 6 4h7a1.5 1.5 0 0 1 1.5 1.5v15" />
+      <path d="M14.5 9.5H18a1.5 1.5 0 0 1 1.5 1.5v9.5" />
+      <path d="M3 20.5h18" />
+      <path d="M8 8h3M8 11.5h3M8 15h3" />
+    </>
+  ),
+  chevronDown: <path d="M6 9.5l6 6 6-6" />,
+  chevronRight: <path d="M9.5 6l6 6-6 6" />,
+  chevronLeft: <path d="M14.5 6l-6 6 6 6" />,
+  arrowRight: (
+    <>
+      <path d="M5 12h14" />
+      <path d="M13 6l6 6-6 6" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  signOut: (
+    <>
+      <path d="M14 4.5h4A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5h-4" />
+      <path d="M10 16.5L5.5 12 10 7.5" />
+      <path d="M5.5 12H15" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  checkCircle: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M8.3 12.3l2.5 2.5 5-5.3" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="4" y="5.5" width="16" height="14.5" rx="1.5" />
+      <path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4" />
+    </>
+  ),
+  // The colour picker's "pick a colour off the screen".
+  eyedropper: (
+    <>
+      <path d="M13.6 7.4l3 3" />
+      <path d="M15.3 5.7l1.6-1.6a2.1 2.1 0 0 1 3 3l-1.6 1.6" />
+      <path d="M14.8 8.6l-8.4 8.4-1.3 2.9 2.9-1.3 8.4-8.4" />
+    </>
+  ),
 };
 
 /**

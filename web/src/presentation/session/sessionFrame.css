@@ -1,0 +1,115 @@
+/* =========================================================================
+   THE SIGNED-OUT FRAME — see SessionScreen.jsx. The product on the left in
+   the header's sky blue, the form on the right on white; the form alone
+   below 960px, where a second column would leave it cramped. Prefixed with
+   :root to win over session.css, which loads after this file.
+   ========================================================================= */
+
+:root .session-screen {
+  display: grid;
+  grid-template-columns: minmax(380px, 0.9fr) minmax(0, 1.1fr);
+  place-items: stretch;
+  min-height: 100%;
+  padding: 0;
+  background: var(--canvas, #f2f5f9);
+}
+
+:root .session-hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 40px 48px;
+  overflow: hidden;
+  color: #ffffff;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(90deg, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 28px 28px,
+    linear-gradient(160deg, #0a85cc 0%, #0974b7 45%, #075a92 100%);
+}
+
+:root .session-hero-copy h2 {
+  max-width: 20ch;
+  text-wrap: balance;
+  margin: 0 0 24px;
+  font-size: clamp(28px, 3vw, 38px);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+
+:root .session-hero-copy ul {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .session-hero-copy li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 15.5px;
+}
+
+:root .session-hero-copy li svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+:root .session-hero-foot {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+}
+
+:root .session-panel {
+  display: grid;
+  place-items: center;
+  padding: 32px 24px;
+  overflow-y: auto;
+}
+
+:root .session-screen .session-card {
+  width: min(440px, 100%);
+  gap: 16px;
+  padding: 32px;
+  border: 1px solid var(--border, #dce3ea);
+  border-radius: 16px;
+  background: var(--surface, #ffffff);
+  box-shadow: var(--shadow-md, 0 4px 14px rgba(15, 23, 42, 0.08));
+}
+
+:root .session-screen .session-card-wide {
+  width: min(620px, 100%);
+}
+
+:root .session-screen .session-card h1 {
+  margin: 4px 0 0;
+  color: var(--text-strong, #0f172a);
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+/* On the card the mark is enough of an introduction: the hero says the rest. */
+:root .session-card .logo.session-brand {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 960px) {
+  :root .session-screen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root .session-hero {
+    display: none;
+  }
+}
