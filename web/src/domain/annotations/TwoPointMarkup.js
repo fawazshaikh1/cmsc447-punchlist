@@ -141,6 +141,19 @@ export class TwoPointMarkup extends Annotation {
     );
   }
 
+  /**
+   * A copy in a different colour or weight — "recolour" in SRS use case 4.
+   *
+   * A capability, like `scaledBy`: EditorService restyles anything that has
+   * it, and a type with no style of its own (a pin, a photo) simply does not
+   * implement it. One method here covers box, cloud and arrow.
+   *
+   * @param {MarkupStyle} style
+   */
+  withStyle(style) {
+    return new this.constructor(this.id, this.sheetId, this.start, this.end, style, this.createdAt);
+  }
+
   movedBy(dxPts, dyPts) {
     return new this.constructor(
       this.id,

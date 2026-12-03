@@ -112,11 +112,21 @@ export function SignInScreen() {
           />
         </label>
 
+        {/* maxLength matches the server's limit (backend/auth.go), so the form
+            stops at the 200th character instead of sending a longer one to be
+            refused. */}
         {creating && (
           <>
             <label className="field" htmlFor={`${ids}-name`}>
               Your name
-              <input id={`${ids}-name`} autoComplete="name" required value={form.displayName} onChange={set('displayName')} />
+              <input
+                id={`${ids}-name`}
+                autoComplete="name"
+                required
+                maxLength={200}
+                value={form.displayName}
+                onChange={set('displayName')}
+              />
             </label>
             <label className="field" htmlFor={`${ids}-company`}>
               Company
@@ -124,6 +134,7 @@ export function SignInScreen() {
                 id={`${ids}-company`}
                 autoComplete="organization"
                 required
+                maxLength={200}
                 value={form.company}
                 onChange={set('company')}
               />
@@ -133,6 +144,7 @@ export function SignInScreen() {
               <input
                 id={`${ids}-title`}
                 autoComplete="organization-title"
+                maxLength={200}
                 value={form.title}
                 onChange={set('title')}
               />

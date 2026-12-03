@@ -307,6 +307,33 @@ func TestRegisterRefusesBadInput(t *testing.T) {
 	}
 }
 
+// A name or company one character over the limit was refused with the message
+// for an EMPTY one ("Enter your name."), which sends people looking for a field
+// they have filled in (testing report, defect D-01). The message must name the
+// limit; 200 characters exactly must still be accepted.
+func TestRegisterSaysWhenANameOrCompanyIsTooLong(t *testing.T) {
+	b := newBrowser(t)
+	long := strings.Repeat("N", 201)
+	cases := map[string]map[string]any{
+		"name":    {"email": uniqueEmail("x"), "password": goodPassword, "displayName": long, "company": "B"},
+		"company": {"email": uniqueEmail("x"), "password": goodPassword, "displayName": "A", "company": long},
+	}
+	for field, body := range cases {
+		limiter.reset()
+		r := b.call("POST", "/api/auth/register", body)
+		expect(t, r, 400, field+" of 201 characters")
+		if msg := r.errorText(); !strings.Contains(msg, "200 characters") || !strings.Contains(msg, field) {
+			t.Errorf("a %s of 201 characters should be told the limit, got %q", field, msg)
+		}
+	}
+
+	limiter.reset()
+	expect(t, b.call("POST", "/api/auth/register", map[string]any{
+		"email": uniqueEmail("x"), "password": goodPassword,
+		"displayName": strings.Repeat("N", 200), "company": strings.Repeat("C", 200),
+	}), 201, "a name and a company of exactly 200 characters")
+}
+
 func TestRegisterTwiceIsAConflictWhateverTheCase(t *testing.T) {
 	first := signUp(t, "Dup")
 	b := newBrowser(t)
@@ -482,6 +509,20 @@ func TestCreatorAdministersTheirProjectAndNobodyElses(t *testing.T) {
 		map[string]string{"email": bob.user.Email, "role": "admin"}), 403, "outsider adds himself as admin")
 	expect(t, bob.call("GET", "/api/projects/999999/members", nil), 403, "a missing project looks like a forbidden one")
 	expect(t, alice.call("POST", "/api/projects", map[string]string{"name": "   "}), 400, "blank project name")
+}
+
+// A project name one character over the limit was refused with "Give the
+// project a name.", the message for a missing one (testing report, defect
+// D-02). The screen stops at 200 characters, but any other client of the API
+// would be told the wrong thing.
+func TestProjectNameOverTheLimitSaysSo(t *testing.T) {
+	alice := signUp(t, "Long")
+	r := alice.call("POST", "/api/projects", map[string]string{"name": strings.Repeat("P", 201)})
+	expect(t, r, 400, "201-character project name")
+	if msg := r.errorText(); !strings.Contains(msg, "200 characters") {
+		t.Errorf("a 201-character name should be told the limit, got %q", msg)
+	}
+	expect(t, alice.call("POST", "/api/projects", map[string]string{"name": strings.Repeat("P", 200)}), 201, "200 characters exactly")
 }
 
 func TestAdminAddsPeopleAndSetsRoles(t *testing.T) {

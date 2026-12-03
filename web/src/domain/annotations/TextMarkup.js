@@ -126,6 +126,18 @@ export class TextMarkup extends Annotation {
   }
 
   /**
+   * A copy in a different colour or weight — the restyle capability, as in
+   * TwoPointMarkup. Text, size and place are unchanged.
+   *
+   * @param {MarkupStyle} style
+   */
+  withStyle(style) {
+    return new TextMarkup(
+      this.id, this.sheetId, this.position, this.text, this.fontSize, style, this.createdAt,
+    );
+  }
+
+  /**
    * A copy at a different type size.
    *
    * Clamped rather than rejected: the constructor refuses a non-positive size,

@@ -31,6 +31,8 @@
 export class ActiveSeals {
   #ids = new Set();
   #listeners = new Set();
+  /** id -> the issue that sealed it, where known. */
+  #issues = new Map();
 
   /**
    * The sealed ids, as a live Set.
@@ -55,10 +57,32 @@ export class ActiveSeals {
   /**
    * Swaps in the seals for a newly opened sheet.
    * @param {Iterable<string>} ids
+   * @param {Map<string, import('../export/sealingIssues').SealingIssue>} [issues]
+   *        When and by whom each was issued, if known — so the lock can say so
+   *        (testing report, defect D-05). Remembered rather than replaced: an
+   *        issue is history, and a caller that knows only ids (the tasks list)
+   *        must not make the app forget a date it already had.
    */
-  replace(ids) {
+  replace(ids, issues) {
+    if (issues) for (const [id, issue] of issues) this.#remember(id, issue);
     this.#ids = new Set(ids);
     this.#notify();
+  }
+
+  /**
+   * The issue that sealed this id, if known.
+   * @param {string} id
+   * @returns {import('../export/sealingIssues').SealingIssue|undefined}
+   */
+  issueOf(id) {
+    return this.#issues.get(id);
+  }
+
+  #remember(id, issue) {
+    // The EARLIEST issue holding a markup is the one that sealed it. A re-issue
+    // carries it again; whichever arrives first, the earlier date stands.
+    const known = this.#issues.get(id);
+    if (!known || Date.parse(issue.at) < Date.parse(known.at)) this.#issues.set(id, issue);
   }
 
   /**
@@ -70,12 +94,15 @@ export class ActiveSeals {
    * export cannot accidentally drop a seal recorded earlier in the session.
    *
    * @param {Iterable<string>} ids
+   * @param {import('../export/sealingIssues').SealingIssue} [issue] The export
+   *        that just completed, for the lock's words.
    */
-  add(ids) {
+  add(ids, issue) {
     const next = new Set(this.#ids);
     let changed = false;
 
     for (const id of ids) {
+      if (issue) this.#remember(id, issue);
       if (!next.has(id)) {
         next.add(id);
         changed = true;

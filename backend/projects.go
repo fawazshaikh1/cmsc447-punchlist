@@ -138,8 +138,12 @@ func handleCreateProject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	in.Name = strings.TrimSpace(in.Name)
-	if in.Name == "" || utf8.RuneCountInString(in.Name) > 200 {
+	if in.Name == "" {
 		jsonError(w, http.StatusBadRequest, "Give the project a name.")
+		return
+	}
+	if utf8.RuneCountInString(in.Name) > 200 {
+		jsonError(w, http.StatusBadRequest, "Use 200 characters or fewer for the project name.")
 		return
 	}
 

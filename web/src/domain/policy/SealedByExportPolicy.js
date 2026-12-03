@@ -1,3 +1,4 @@
+import { describeIssue } from '../export/sealingIssues';
 import { EditDecision } from './EditDecision';
 import { EditPolicy } from './EditPolicy';
 
@@ -36,10 +37,14 @@ export class SealedByExportPolicy extends EditPolicy {
    * @param {() => Set<string>} getSealedIds Returns the ids sealed on the sheet
    *        currently being edited. Read fresh on every check so that an export
    *        completed moments ago takes effect immediately.
+   * @param {(id: string) => import('../export/sealingIssues').SealingIssue|undefined} [issueOf]
+   *        When and by whom an id was issued, if known. Only the words depend on
+   *        it: without it the markup is locked just the same.
    */
-  constructor(getSealedIds) {
+  constructor(getSealedIds, issueOf = () => undefined) {
     super();
     this.getSealedIds = getSealedIds;
+    this.issueOf = issueOf;
   }
 
   /**
@@ -55,10 +60,17 @@ export class SealedByExportPolicy extends EditPolicy {
 
     if (!this.getSealedIds().has(annotation.id)) return EditDecision.allow();
 
+    // The issue date, when known: SRS use case 4 has a sealed change "refused,
+    // with the issue date shown" — which issue locked it is the first thing
+    // someone asks (testing report, defect D-05).
+    const issue = this.issueOf(annotation.id);
+    const issued = issue ? describeIssue(issue) : '';
+
     return EditDecision.deny(
-      'This markup was included in a flattened PDF that has already been ' +
-        'issued, so it is now part of the permanent record and cannot be ' +
-        'changed. Add a new markup instead.',
+      (issued
+        ? `This markup was issued in a flattened PDF ${issued}, `
+        : 'This markup was included in a flattened PDF that has already been issued, ') +
+        'so it is now part of the permanent record and cannot be changed. Add a new markup instead.',
       'sealed',
     );
   }
