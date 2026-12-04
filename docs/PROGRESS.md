@@ -4,7 +4,7 @@ Running record of what is built, what is verified, and what is not. Update this
 at the end of each work session — it is the thing that makes a sprint review
 easy to write.
 
-**Last updated:** 2026-12-02 — the interface redone: sky blue and white, a header with Home and every project, the punch list report, a colour picker and the logo
+**Last updated:** 2026-12-04 — the issue warns of items whose place on a revised sheet is unchecked, comment threads in the issued PDF and the report, 44 px targets on a touch screen
 **Stack:** React 19 + pdf.js + pdf-lib, plain JavaScript, Vite · Go + pgx · PostgreSQL 17 · AWS (S3, RDS) planned
 **Codebase:** 314 source files, ~34,900 lines (app and server)
 
@@ -25,7 +25,7 @@ easy to write.
 | **Select + drag to reposition** | **Done** | `(200,642) → (350,532)`, undo restores exactly |
 | **Issued markups become read-only** | **Done** | `npm run verify:sealing` (10/10) + browser: 6 pins locked, survived reload; the notice names the issue date and who issued it (`verify -- seal-dates`) |
 | **Confirmation before closing an item** | **Done** | Dialog shown; status stays Open until confirmed |
-| **Confirmation before issuing a flattened PDF** | **Done** | "6 markups on 1 sheet will become permanent" |
+| **Confirmation before issuing a flattened PDF** | **Done** | "6 markups on 1 sheet will become permanent"; names items still flagged *Sheet revised* first, while there is time to check them (K-5, `verify -- cautions`, `issue-cautions.spec.js`) |
 | **Roles per project** (admin · power collaborator · collaborator) | **Done** | Browser hides what a role cannot do; the server refuses it (`access.go`). `go test` role matrix, cross-project attacks; `verify -- accounts` |
 | **A pin must have a description** | **Done** | Prompted at placement; `npm run verify` (16/16) incl. whitespace and repair paths |
 | **Unfinished items surfaced** | **Done** | Marked on sheet + panel; export confirmation names the count |
@@ -33,6 +33,7 @@ easy to write.
 | **Sign-in, sign-up, sessions** | **Done** | PBKDF2 passwords, HttpOnly session cookies, rate limits, CSRF header; real names in every change and export. `go test` + browser end to end |
 | **Photos — camera and upload** | **Done** | Placed, stored, survived reload, embedded in the export as a real JPEG |
 | **Photo anchoring** | **Done** | Stored point identical through rotate + zoom; round-trip exact |
+| **Touch targets** | **Done** | On a touch screen every control is at least 44 px and a pin answers to a tap within 44 px at any zoom; a mouse keeps the compact layout. `touch-targets.spec.js` on a touch-emulated iPad — a real iPad is still to do |
 | **Interface** | **Done** | Sky blue and white; a header with Home, the project menu and where you are; a rail of sections (a tab bar on a phone); tools in a dock over the sheet. Browser at 390, 1024 and 1440px |
 | **Punch list report** | **Done** | A PDF anyone on the project can make, locking nothing: cover with totals, the list, a page per item with its place on the drawing and its photos (`verify -- report`, `shell-and-report.spec.js`) |
 | **Resize photos, text and shapes** | **Done** | `scaledBy` capability; exactly reversible; 4 domain checks |
@@ -62,7 +63,7 @@ easy to write.
 | **Select by default, one-shot tools** | **Done** | A tool places one markup and hands back to Select with it open; double-click (hold on a tablet) keeps a tool on; V P B C A D T I pick tools, Esc returns to Select. `verify -- tool-latch` (18 checks); browser at three widths, three roles |
 | **Sheet numbers from the title block** | **Done** | "A-101 · LEVEL 1 FLOOR PLAN" read from each sheet once, kept with the project, renamed by an admin; in the sheet picker, the punch list and the issued schedule. `go test` (6 tests), `verify -- sheet-names` (18 checks); browser |
 | **Tasks tab** | **Done** | Every task in the project in one list: sorted and grouped by sheet (or status, priority, due date, last update), filtered, created on a sheet or off one (G-1, G-2), placed on a sheet later, edited in bulk as one undo step, exported to CSV; a Priority field. `verify -- tasks-tab` (19 checks), 3 Go tests; browser as all three roles at desktop, iPad and phone |
-| **Comments and replies** | **Done** | A thread under every task's details, in the side panel and the Tasks tab; replies one level deep; anyone on the project may comment, even on an issued task, whose fields stay locked; the count is on the Tasks tab and in the CSV. `verify -- comments-bookmarks`, 3 Go tests; browser as admin and collaborator |
+| **Comments and replies** | **Done** | A thread under every task's details, in the side panel and the Tasks tab; replies one level deep; anyone on the project may comment, even on an issued task, whose fields stay locked; the count is on the Tasks tab and in the CSV, and the threads are printed on each item's page in the issued PDF and the report. `verify -- comments-bookmarks`, `verify -- sections`, 3 Go tests, `comments-in-pdfs.spec.js`; browser as admin and collaborator |
 | **Sheet bookmarks and search** | **Done** | A star beside the sheet picker keeps a sheet for each person; **Bookmarks** lists them and finds any sheet in the project by number ("a101" finds A-101) or title. `verify -- comments-bookmarks` (8 checks), 2 Go tests; browser at desktop and phone |
 | **Send a task back** | **Done** | Moving a task towards Open (side panel, task panel or bulk bar) asks why, once; recorded as "Send back", the reason posted as a comment on each task that went back. Editors only. `verify -- reversals`, Go role test; browser as admin, power collaborator and collaborator |
 | **Recently deleted** | **Done** | Every markup deleted in the last 30 days, kept by a database trigger; admins restore it with its id, number, fields, comments and history, or are told its drawing has gone. `verify -- reversals`, 3 Go tests; browser |
@@ -145,6 +146,39 @@ embedded font (~300KB per export) — a deliberate Sprint 3 decision.
 ---
 
 ## Session log
+
+### 2026-12-04 — three gaps the SRS found, closed
+
+The SRS v3 run through the app found three things it could only call partly
+done: issuing said nothing about items still flagged *Sheet revised* (K-5),
+comment threads never reached a PDF (4.9.2), and about half the controls were
+smaller than a finger on an iPad (8.3.1).
+
+- **The issue question names unchecked places.** A carried item lands where it
+  was on the old sheet, and issuing would lock it there. The question now
+  says how many items are still flagged, above the explanation of
+  permanence, and how to clear them. A new seam: `IssueCaution` and
+  `IssueCautionRegistry` (`domain/cautions`); `ExportService.summarize`
+  returns `cautions`, the question shows them. `RevisedSheetCaution` asks
+  `RevisedSheetFlag`. `verify -- cautions` (11 checks), `issue-cautions.spec.js`.
+- **Comment threads in both PDFs.** Each item's page in the issued PDF and the
+  report prints what was said about it, oldest first, replies indented under
+  their comment, continued over pages as needed. A new seam:
+  `ItemPageSection` (`domain/itempages`) and a `sections` slot on both
+  documents; `CommentThreadsSection` reads the counts once, then only items
+  with comments. `verify -- sections` (11 checks, real PDFs),
+  `comments-in-pdfs.spec.js`.
+- **44 px for a finger.** `theme/touch-targets.css`, only where the pointer is
+  coarse: a floor for every control, the mouse-sized rules raised,
+  checkboxes and radios redrawn, the style panel widened, and the landscape
+  iPad bar kept to one row. Pins get a touch ring in `PinMarker` — a
+  round-capped line whose stroke does not scale — so a pin a few pixels
+  across still answers to a thumb. `touch-targets.spec.js` audits Sheets,
+  Tasks, Reports and Home on a touch-emulated iPad.
+
+Verified: 34 suites, lint, build, `go test`; end to end, 14 against the
+server (three new) and 2 in the browser alone; touch emulation at 390, 768,
+1024 and 1180 px wide, the toolbar never taking more rows than with a mouse.
 
 ### 2026-12-02 — the interface redone, and the punch list report
 

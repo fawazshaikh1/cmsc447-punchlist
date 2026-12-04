@@ -108,8 +108,9 @@ registry rather than by a conditional in that consumer:
 | `ToolShortcutRegistry` | which key picks a tool | presentation | no key — the tool is still on the rail |
 | `TaskSortRegistry` | how the Tasks tab can sort | domain | sorts by sheet |
 | `TaskGroupRegistry` | how the Tasks tab can group | domain | one group |
+| `IssueCautionRegistry` | what the issue question raises before it locks a markup (still flagged "Sheet revised") | domain | leaves a caution that throws out — the question must still be asked |
 
-Eleven sounds like a lot until you notice the alternative: a `switch` in each of
+Twelve sounds like a lot until you notice the alternative: a `switch` in each of
 those consumers, so every new type risks breaking every existing one and
 guarantees merge conflicts on a team working in parallel.
 
@@ -997,6 +998,7 @@ tap back to the start from anywhere.
 | `presentation/shell/PageHeader`, `useDismiss`, `useProjectSummary` | a page's title and actions; closing a menu on a press outside or Escape; the counts on Home |
 | `presentation/brand/Logo` | the mark — a location pin with a tick in it over a drawing's dimension line — and the name; the same geometry is the favicon and is drawn in the report |
 | `presentation/theme/sky-theme.css` | the look, laid over `index.css`'s tokens |
+| `presentation/theme/touch-targets.css` | 44 px targets where the pointer is a finger |
 
 - **Signing in lands on Home**, and before the header the only way back to it
   was to sign out and in again. Browser mode has no project, so no Home or
@@ -1015,6 +1017,15 @@ tap back to the start from anywhere.
   from the project's rail. The drawing's own bar (`Toolbar`) is the drawing's:
   the brand moved to the header, and the header's trail names the open
   drawing.
+- **Fingers get 44 px** (`--tap`, SRS 8.3.1). `touch-targets.css` applies
+  only under `(pointer: coarse)`, so a desk with a mouse keeps the compact
+  bars. It sets a floor for every control at no specificity (a control with
+  a bigger minimum keeps it), raises each rule that sized a control for the
+  mouse, redraws checkboxes and radios as 24 px boxes in 44 px targets, and
+  switches on each pin's touch ring: a round-capped line of no real length
+  in `PinMarker` whose stroke does not scale, so a pin answers to a tap
+  within 44 screen pixels across at any zoom. `e2e-server/touch-targets.spec.js`
+  audits it on a touch-emulated iPad.
 
 ## The markup colour picker
 
@@ -1067,6 +1078,31 @@ the project, at any time.
 
 `npm run verify -- colour`, `npm run verify -- report`, and
 `e2e-server/shell-and-report.spec.js`.
+
+## What an item's page prints, and what an issue warns of
+
+Two seams, both added so the next thing is a new file rather than an edit.
+
+| Piece | What it does |
+|---|---|
+| `domain/itempages/ItemPageSection` | the CONTRACT for something printed on each item's page after its details: `load({ projectId, itemIds })` reads it once for the document and returns, per item, a heading and entries (a bold lead, then the text) |
+| `domain/itempages/CommentThreadsSection` | the item's comment threads (SRS 4.9.2): counts read once, then only the items something was said about; oldest first, each reply indented under its comment |
+| `PunchListDetailWriter`, `PdfLibReportRenderer` | take `sections` and print them between the details and the photos, in their own style, onto "(continued)" pages as needed |
+| `domain/cautions/IssueCaution`, `IssueCautionRegistry` | what the issue question raises before it locks markups; `ExportService.summarize` returns the ones that apply as `cautions`, and `FlattenExportNotice` shows each in its own words |
+| `domain/cautions/RevisedSheetCaution` | items carried to a revised sheet and still flagged "Sheet revised" (K-5): locked, a pin could not be moved again. It asks `RevisedSheetFlag`, so the sheet and the question agree |
+
+- **Sections are given, not registered.** The comment section reads from the
+  server, so `ServiceContainer` builds it once (`itemPageSections`, sharing
+  the panel's comment repository, whose offline queue must exist once) and
+  hands it to both documents.
+- **A section that cannot be read** is left out of the report, which anyone
+  can make again, and fails the issue, which is permanent — as photos do.
+- **A caution is not a rule.** A rule decides whether a markup is complete; a
+  caution never blocks anything. It says what can still be put right before
+  the markup is locked and cannot be afterwards.
+
+`npm run verify -- sections cautions`, `e2e-server/comments-in-pdfs.spec.js`
+and `e2e-server/issue-cautions.spec.js`.
 
 ## Staying current
 
@@ -1123,6 +1159,11 @@ web/src/
                                CounterIdGenerator
     audit/                     ChangeRecord — who did what, NullChangeLog
     export/                    ExportRecord — the fact that seals
+    cautions/                  IssueCaution (CONTRACT), IssueCautionRegistry,
+                               RevisedSheetCaution — what an issue warns of
+    itempages/                 ItemPageSection (CONTRACT),
+                               CommentThreadsSection — what an item's page
+                               prints after its details
     ports/                     AnnotationRepository, DocumentSource,
                                IdGenerator, SheetExporter,
                                ExportHistoryRepository, IdentityProvider,
@@ -1214,7 +1255,8 @@ web/src/
     sheets/                    sheet names: loading, reading, renaming
     tasks/                     the Tasks tab: list, panel, new task, bulk edit
     theme/                     sky-theme.css — sky blue and white, laid
-                               over index.css's colour tokens
+                               over index.css's colour tokens;
+                               touch-targets.css — 44 px for a finger
     comments/                  CommentsSection — the thread under a task
     bookmarks/                 the star, the Bookmarks menu and sheet search
     reversals/                 send back, Recently deleted, Issue history
