@@ -1,7 +1,9 @@
 import { PDFDocument } from 'pdf-lib';
 
 import { CalendarDate } from '../../domain/details/CalendarDate';
+import { ItemPageSection } from '../../domain/itempages/ItemPageSection';
 import { ReportRenderer } from '../../domain/ports/ReportRenderer';
+import { assertInstanceOf } from '../../domain/support/contracts';
 import { drawWhole, drawWindow, PlanViews } from './planView';
 import {
   COLOURS,
@@ -47,11 +49,16 @@ export class PdfLibReportRenderer extends ReportRenderer {
    * @param {import('../../domain/ports/ItemPhotoRepository').ItemPhotoRepository|null} [options.itemPhotos]
    *        Which photos each item has. Without one (browser mode) items are
    *        listed with no photos.
+   * @param {ItemPageSection[]} [options.sections] More to print on each item's
+   *        page, under its details — its comment threads, say. See
+   *        domain/itempages.
    */
-  constructor({ media = null, itemPhotos = null } = {}) {
+  constructor({ media = null, itemPhotos = null, sections = [] } = {}) {
     super();
     this.media = media;
     this.itemPhotos = itemPhotos;
+    for (const section of sections) assertInstanceOf(section, ItemPageSection, 'item page section');
+    this.sections = sections;
   }
 
   /**
@@ -71,6 +78,7 @@ export class PdfLibReportRenderer extends ReportRenderer {
 
     const fonts = await embedFonts(pdf);
     const photosByItem = report.includePhotos ? await this.#photosFor(report) : new Map();
+    const sections = await this.#sectionsFor(report);
     const views = new PlanViews(pdf, report.includeLocations ? sourceBytes : null);
     const images = new Map();
     const image = async (photo) => {
@@ -78,7 +86,7 @@ export class PdfLibReportRenderer extends ReportRenderer {
       return images.get(photo.media.key);
     };
 
-    const ctx = { pdf, report, fonts, photosByItem, views, image };
+    const ctx = { pdf, report, fonts, photosByItem, sections, views, image };
 
     const cover = pdf.addPage([PAGE.width, PAGE.height]);
     drawItemList(ctx);
@@ -100,6 +108,17 @@ export class PdfLibReportRenderer extends ReportRenderer {
       // worth failing it over. Each item then says it has none.
       return new Map();
     }
+  }
+
+  /**
+   * What each section prints, read once for the report. A section that cannot
+   * be read is left out, for the same reason as the photos: the report is a
+   * read anyone can make again, so it is better made without the comments than
+   * not made at all.
+   */
+  async #sectionsFor(report) {
+    const scope = { projectId: report.projectId, itemIds: report.entries.map((entry) => entry.itemId) };
+    return Promise.all(this.sections.map((section) => section.load(scope).catch(() => new Map())));
   }
 
   /** The photo, embedded once — or null when its bytes cannot be read. */
@@ -334,7 +353,7 @@ const VIEW = { width: 316, height: 226 };
 const PHOTO = { columns: 2, gap: 16, imageHeight: 168 };
 
 async function drawItem(ctx, entry) {
-  const { pdf, report, fonts, photosByItem, views, image } = ctx;
+  const { pdf, report, fonts, photosByItem, sections, views, image } = ctx;
   const style = statusStyle(entry.statusKey);
   const overdue = report.isOverdue(entry);
 
@@ -397,6 +416,12 @@ async function drawItem(ctx, entry) {
     bottom = Math.min(box.y - 22, factsBottom);
   } else {
     bottom = drawFacts(page, facts, { x: PAGE.margin, y, width: CONTENT_WIDTH, fonts, columns: 2 });
+  }
+
+  // Whatever else is printed about it — what was said about it, say — full
+  // width under the details, and before the photos, which can run for pages.
+  for (const content of sections.map((byItem) => byItem.get(entry.itemId)).filter(Boolean)) {
+    ({ page, y: bottom } = drawSection(page, content, { y: bottom, fonts, newPage }));
   }
 
   if (!report.includePhotos) return;
@@ -500,6 +525,57 @@ function drawFacts(page, facts, { x, y, width, fonts, columns = 1 }) {
     tops[column] = at - 7;
   });
   return Math.min(...tops);
+}
+
+/**
+ * A section from domain/itempages: a label, then each entry — who and when in
+ * bold over what was said — with replies indented behind a rule. Wherever the
+ * next line would not fit it carries on under "Item n (continued)", so nothing
+ * said is ever cut off.
+ *
+ * @returns {{ page: import('pdf-lib').PDFPage, y: number }} The y below the
+ *          section, as drawFacts returns, and the page it ended on.
+ */
+function drawSection(page, content, { y, fonts, newPage }) {
+  const LINE = 12.5;
+  const continued = () => {
+    ({ page, y } = newPage(true));
+    sectionLabel(page, `${content.heading}, continued`, { x: PAGE.margin, y, fonts });
+    at = y - 18;
+  };
+
+  // The label keeps the first entry's lead and a line of what was said.
+  y -= 18;
+  if (y - 18 - 13 - LINE < PAGE.bottom) ({ page, y } = newPage(true));
+  sectionLabel(page, content.heading, { x: PAGE.margin, y, fonts });
+  let at = y - 18;
+
+  for (const entry of content.entries) {
+    const indent = entry.depth > 0 ? 20 : 0;
+    const x = PAGE.margin + indent;
+    const width = CONTENT_WIDTH - indent;
+    if (at - 13 - LINE < PAGE.bottom) continued();
+
+    let ruleTop = at + 9;
+    const rule = () => {
+      if (indent > 0) page.drawLine({ start: { x: x - 10, y: ruleTop }, end: { x: x - 10, y: at + LINE - 3 }, thickness: 1.5, color: COLOURS.brandLine });
+    };
+
+    write(page, entry.lead, { x, y: at, size: 8.5, font: fonts.bold, color: COLOURS.muted, maxWidth: width });
+    at -= 13;
+    for (const line of linesOf(entry.text, width, 9.5, fonts.regular)) {
+      if (at < PAGE.bottom) {
+        rule();
+        continued();
+        ruleTop = at + 9;
+      }
+      write(page, line, { x, y: at, size: 9.5, font: fonts.regular, color: COLOURS.text });
+      at -= LINE;
+    }
+    rule();
+    at -= 7;
+  }
+  return { page, y: at + LINE };
 }
 
 function drawPhoto(page, photo, embedded, { x, top, width, fonts }) {
