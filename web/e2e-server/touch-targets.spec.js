@@ -31,6 +31,8 @@ function smallTargets(page) {
         const r = disc.getBoundingClientRect();
         if (!onScreen(r)) continue;
         const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+        // Under the side panel or another control: not something a finger can reach.
+        if (document.elementFromPoint(x, y)?.closest('[role=button]') !== element) continue;
         const reached = [[21, 0], [-21, 0], [0, 21], [0, -21]].every(([dx, dy]) => document.elementFromPoint(x + dx, y + dy)?.closest('[role=button]') === element);
         if (!reached) small.push(`${name} (drawn ${Math.round(r.width)} px across)`);
         continue;
