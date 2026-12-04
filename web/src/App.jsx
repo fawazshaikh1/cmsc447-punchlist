@@ -288,7 +288,7 @@ export default function App() {
     }
 
     // Only what is not locked yet: an earlier issue's markups stay as they are.
-    const { annotationCount, sheetCount, incompleteCount, alreadyLockedCount } =
+    const { annotationCount, sheetCount, incompleteCount, alreadyLockedCount, cautions } =
       await exportsFlattened.summarize({ pageCount, sheetIdFor, documentName });
 
     // None of OUR markups means nothing of ours gets sealed — but the file may
@@ -311,6 +311,7 @@ export default function App() {
           sheetCount={sheetCount}
           incompleteCount={incompleteCount}
           alreadyLockedCount={alreadyLockedCount}
+          cautions={cautions}
         />
       ),
       confirmLabel: `Issue and lock ${annotationCount} markup(s)`,

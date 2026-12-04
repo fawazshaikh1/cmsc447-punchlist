@@ -62,6 +62,31 @@ function PinMarker({ annotation: pin, x, y, ordinal, isSelected, onSelect }) {
       }}
     >
       {/*
+        The touch ring (SRS 8.3.1). Zoomed out on a tablet a pin is a few
+        pixels across, far too small for a thumb. This is a dot: a line of no
+        real length, with round caps and a stroke that does not scale with
+        the sheet. Where the pointer is a finger — theme/touch-targets.css
+        turns it on — the pin answers to a tap anywhere within 44 screen
+        pixels across, at any zoom. With a mouse it is nothing: no stroke, no
+        hits. It draws nothing either way.
+
+        A line rather than a circle because Chrome does not hit-test a
+        non-scaling stroke on a tiny circle; on a line it does, exactly.
+      */}
+      <line
+        className="pin-touch-ring"
+        x1={0}
+        y1={0}
+        x2={0.01}
+        y2={0}
+        stroke="transparent"
+        strokeWidth={0}
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
+        pointerEvents="none"
+      />
+
+      {/*
         Drawn BEFORE the circle so the pin sits on top of the leader line
         rather than having it run across the disc — the same order pinWriter
         uses, for the same reason.

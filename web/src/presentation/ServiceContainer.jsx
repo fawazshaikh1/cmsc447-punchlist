@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo } from 'react';
 
 import { CommandHistory } from '../domain/commands';
 import { StaticIdentityProvider } from '../domain/identity/StaticIdentityProvider';
+import { CommentThreadsSection } from '../domain/itempages';
 import {
   BrowserUploadService,
   UploadingAnnotationRepository,
@@ -177,6 +178,12 @@ export function ServiceContainer({
     // Photos attached to punch items (SCRUM-88): in the panels, and on each
     // item's page in the issued PDF. Server mode only.
     const itemPhotos = api ? offline.itemPhotos(new HttpItemPhotoRepository(api)) : null;
+    // Comments and replies (spec 7): in the item's panel, and printed on its
+    // page in the issued PDF and the report (SRS 4.9.2). One object for all
+    // three, because the offline wrapper replays what it holds exactly once.
+    const comments = api ? offline.comments(new HttpCommentRepository(api)) : null;
+    // What each item's page prints after its details, in both documents.
+    const itemPageSections = [new CommentThreadsSection(comments)];
 
     // Object URLs, created once per photo and revoked together. Held here
     // rather than per component so the same photo on the sheet and in the
@@ -240,7 +247,7 @@ export function ServiceContainer({
       // across sheets (spec 6). Server mode only, like the tab itself.
       tasks: api ? new HttpTaskRepository(api) : null,
       // Comments and replies, and each person's starred sheets (spec 7).
-      comments: api ? offline.comments(new HttpCommentRepository(api)) : null,
+      comments,
       bookmarks: api ? new HttpBookmarkRepository(api) : null,
       // What admins can put right (spec 8): deleted markups, and voiding an issue.
       trash: api ? new HttpTrashRepository(api) : null,
@@ -286,15 +293,24 @@ export function ServiceContainer({
       ),
       exportsFlattened: new ExportService(
         annotations,
-        // The schedule, then a page per item with its photos (SCRUM-88).
-        new FlattenedSheetExporter({ media, reports: [new PunchListPageWriter(), new PunchListDetailWriter({ itemPhotos })] }),
+        // The schedule, then a page per item with its comments and photos
+        // (SCRUM-88, SRS 4.9.2).
+        new FlattenedSheetExporter({
+          media,
+          reports: [new PunchListPageWriter(), new PunchListDetailWriter({ itemPhotos, sections: itemPageSections })],
+        }),
         exports_,
         ids,
         { identity: who },
       ),
       // The punch list report: a PDF of the items with their places on the
-      // drawing and their photos, for anyone on the project, locking nothing.
-      reports: new ReportService(annotations, new PdfLibReportRenderer({ media, itemPhotos }), { identity: who }),
+      // drawing, what was said about them and their photos, for anyone on the
+      // project, locking nothing.
+      reports: new ReportService(
+        annotations,
+        new PdfLibReportRenderer({ media, itemPhotos, sections: itemPageSections }),
+        { identity: who },
+      ),
     };
   }, [repository, documentSource, exporter, exportHistory, changeLog, identity, mediaStore]);
 

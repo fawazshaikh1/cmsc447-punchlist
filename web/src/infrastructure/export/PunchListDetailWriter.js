@@ -1,6 +1,8 @@
 import { StandardFonts, rgb } from 'pdf-lib';
 
 import { CalendarDate } from '../../domain/details/CalendarDate';
+import { ItemPageSection } from '../../domain/itempages/ItemPageSection';
+import { assertInstanceOf } from '../../domain/support/contracts';
 import { sanitize, statusColor, wrap } from './PunchListPageWriter';
 
 /**
@@ -27,9 +29,15 @@ export class PunchListDetailWriter {
   /**
    * @param {object} [options]
    * @param {import('../../domain/ports/ItemPhotoRepository').ItemPhotoRepository|null} [options.itemPhotos]
+   * @param {ItemPageSection[]} [options.sections] More to print on each item's
+   *        page, between what is recorded about it and its photos — its
+   *        comment threads, say. Each is read once per issue; see
+   *        domain/itempages.
    */
-  constructor({ itemPhotos = null } = {}) {
+  constructor({ itemPhotos = null, sections = [] } = {}) {
     this.itemPhotos = itemPhotos;
+    for (const section of sections) assertInstanceOf(section, ItemPageSection, 'item page section');
+    this.sections = sections;
   }
 
   /**
@@ -45,6 +53,11 @@ export class PunchListDetailWriter {
     if (!entries || entries.length === 0) return 0;
 
     const photosByItem = this.itemPhotos && projectId !== null ? await this.itemPhotos.listForProject(projectId) : new Map();
+    // Read once for the whole issue, like the photos. A section that cannot be
+    // read fails the issue, as photos do, rather than issuing a document that
+    // silently leaves out what was said about an item.
+    const itemIds = entries.map((entry) => entry.itemId);
+    const sections = await Promise.all(this.sections.map((section) => section.load({ projectId, itemIds })));
     const fonts = {
       regular: await pdfDoc.embedFont(StandardFonts.Helvetica),
       bold: await pdfDoc.embedFont(StandardFonts.HelveticaBold),
@@ -61,12 +74,13 @@ export class PunchListDetailWriter {
 
     let added = 0;
     for (const entry of entries) {
-      added += await this.#drawItem(pdfDoc, entry, photosByItem.get(entry.itemId) ?? [], { layout, fonts, image, documentName });
+      const extras = sections.map((byItem) => byItem.get(entry.itemId)).filter(Boolean);
+      added += await this.#drawItem(pdfDoc, entry, photosByItem.get(entry.itemId) ?? [], { layout, fonts, image, documentName, extras });
     }
     return added;
   }
 
-  async #drawItem(pdfDoc, entry, photos, { layout, fonts, image, documentName }) {
+  async #drawItem(pdfDoc, entry, photos, { layout, fonts, image, documentName, extras }) {
     const { regular, bold } = fonts;
     const { width, height, margin, size } = layout;
     let pages = 0;
@@ -107,6 +121,9 @@ export class PunchListDetailWriter {
         y -= size.body * 1.4;
       }
     }
+
+    // Whatever else is printed about it — what was said about it, say.
+    for (const content of extras) ({ page, y } = drawSection(content, { page, y, layout, fonts, newPage }));
 
     // The photos.
     y -= layout.gap;
@@ -167,6 +184,55 @@ function layoutFor(width, height) {
     bottom: margin,
     cell: { width: cellWidth, imageHeight, height: imageHeight + size.small * 3.6 },
   };
+}
+
+/**
+ * A section from domain/itempages: its heading, then each entry — who and when
+ * in bold, what they said under it — with replies indented behind a rule.
+ * Wherever the next line would not fit, it carries on on an "ITEM n
+ * (continued)" page, so nothing said is ever cut off.
+ *
+ * @returns {{ page: import('pdf-lib').PDFPage, y: number }} Where the next thing goes.
+ */
+function drawSection(content, { page, y, layout, fonts, newPage }) {
+  const { margin, size, gap, contentWidth, bottom } = layout;
+  const line = size.body * 1.4;
+  const leadLine = size.small * 1.5;
+
+  // The heading never sits alone at the foot of a page: it keeps the first
+  // entry's lead and a line of what was said.
+  y -= gap;
+  if (y - (size.body + gap / 2 + leadLine + line) < bottom) ({ page, y } = newPage(true));
+  write(page, content.heading, { x: margin, y: y - size.body, size: size.body, font: fonts.bold, color: INK });
+  y -= size.body + gap / 2;
+
+  for (const entry of content.entries) {
+    const indent = entry.depth > 0 ? gap * 2 : 0;
+    const x = margin + indent;
+    const width = contentWidth - indent;
+    if (y - (leadLine + line) < bottom) ({ page, y } = newPage(true));
+
+    let ruleTop = y;
+    const rule = () => {
+      if (indent > 0) page.drawLine({ start: { x: x - gap, y: ruleTop }, end: { x: x - gap, y: y + size.body * 0.2 }, thickness: 1.5, color: RULE });
+    };
+
+    const [lead] = wrap(entry.lead, width, size.small, fonts.bold);
+    write(page, lead, { x, y: y - size.small, size: size.small, font: fonts.bold, color: MUTED });
+    y -= leadLine;
+    for (const text of wrap(entry.text, width, size.body, fonts.regular)) {
+      if (y - line < bottom) {
+        rule();
+        ({ page, y } = newPage(true));
+        ruleTop = y;
+      }
+      write(page, text, { x, y: y - size.body, size: size.body, font: fonts.regular, color: INK });
+      y -= line;
+    }
+    rule();
+    y -= gap / 2;
+  }
+  return { page, y };
 }
 
 async function drawPhoto(page, photo, embedded, { x, top, layout, fonts }) {

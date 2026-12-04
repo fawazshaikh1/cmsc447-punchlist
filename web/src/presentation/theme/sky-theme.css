@@ -592,6 +592,14 @@ html:root {
   border-left: 3px solid #e8342a;
 }
 
+/* First, so the amber and red notices below win: a warning is
+   "notice notice-incomplete", and the plain notice's green must not override it. */
+:root .notice,
+:root .pass,
+:root .task-chip.status-closed {
+  color: var(--status-closed-text);
+}
+
 :root .error,
 :root .fail,
 :root .notice-flag-danger,
@@ -608,12 +616,6 @@ html:root {
 :root .notice-flag-warning,
 :root .task-chip.status-ready_for_review {
   color: var(--status-review-text);
-}
-
-:root .notice,
-:root .pass,
-:root .task-chip.status-closed {
-  color: var(--status-closed-text);
 }
 
 :root .notice-flag-info {
