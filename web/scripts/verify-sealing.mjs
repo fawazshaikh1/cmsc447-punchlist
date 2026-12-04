@@ -263,11 +263,11 @@ check('SCRUM-83: the re-issue question counts only what is not locked yet', asyn
   await app.repository.save(pin('legacy', ''));
 
   const ask = () => app.exportFlat.summarize({ pageCount: 1, sheetIdFor: () => SHEET, documentName: DOCUMENT });
-  assert.deepEqual(await ask(), { annotationCount: 2, sheetCount: 1, incompleteCount: 1, alreadyLockedCount: 2 });
+  assert.deepEqual(await ask(), { annotationCount: 2, sheetCount: 1, incompleteCount: 1, alreadyLockedCount: 2, cautions: [] });
 
   // Issued again: nothing new is left to lock, so there is nothing to warn of.
   await issue(app.exportFlat, app);
-  assert.deepEqual(await ask(), { annotationCount: 0, sheetCount: 0, incompleteCount: 0, alreadyLockedCount: 4 });
+  assert.deepEqual(await ask(), { annotationCount: 0, sheetCount: 0, incompleteCount: 0, alreadyLockedCount: 4, cautions: [] });
 });
 
 check('an export that sealed nothing does not write a record', async () => {

@@ -58,8 +58,13 @@ export function ClosingNotice() {
  *        almost always a pin placed before descriptions were required.
  * @param {number} [props.alreadyLockedCount] Markups an earlier issue locked.
  *        Not in `annotationCount`: this issue does not change them.
+ * @param {Array<{ id: string, headline: string, detail: string }>} [props.cautions]
+ *        Anything else that can still be put right before these are locked —
+ *        items still flagged "Sheet revised", say. Worded by each caution in
+ *        domain/cautions and shown as it comes, so a new one needs no change
+ *        here.
  */
-export function FlattenExportNotice({ annotationCount, sheetCount, incompleteCount = 0, alreadyLockedCount = 0 }) {
+export function FlattenExportNotice({ annotationCount, sheetCount, incompleteCount = 0, alreadyLockedCount = 0, cautions = [] }) {
   return (
     <>
       {/* Shown FIRST, above the explanation of permanence, because it is the
@@ -80,6 +85,11 @@ export function FlattenExportNotice({ annotationCount, sheetCount, incompleteCou
           in first.
         </p>
       )}
+      {cautions.map((caution) => (
+        <p key={caution.id} className="notice notice-incomplete" data-caution={caution.id}>
+          <strong>{caution.headline}</strong> {caution.detail}
+        </p>
+      ))}
 
       <p>
         This paints every markup into the drawing itself, so the file opens

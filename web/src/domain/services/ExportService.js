@@ -1,3 +1,4 @@
+import { IssueCautionRegistry } from '../cautions';
 import { ExportRecord } from '../export/ExportRecord';
 import { AnnotationRuleRegistry } from '../rules';
 import { StaticIdentityProvider } from '../identity/StaticIdentityProvider';
@@ -201,13 +202,16 @@ export class ExportService {
    * @param {(pageIndex: number) => string} request.sheetIdFor
    * @param {string} [request.documentName] The drawing set, which is how its
    *        earlier issues are found. Without it nothing counts as locked.
-   * @returns {Promise<{ annotationCount: number, sheetCount: number, incompleteCount: number, alreadyLockedCount: number }>}
+   * @returns {Promise<{ annotationCount: number, sheetCount: number, incompleteCount: number, alreadyLockedCount: number, cautions: import('../cautions/IssueCautionRegistry').RaisedCaution[] }>}
+   *          `cautions` is what else the question should raise, from
+   *          IssueCautionRegistry — empty when there is nothing.
    */
   async summarize({ pageCount, sheetIdFor, documentName }) {
     let annotationCount = 0;
     let sheetCount = 0;
     let incompleteCount = 0;
     let alreadyLockedCount = 0;
+    const toLock = [];
 
     for (let pageIndex = 0; pageIndex < pageCount; pageIndex++) {
       const sheetId = sheetIdFor(pageIndex);
@@ -232,9 +236,15 @@ export class ExportService {
       incompleteCount += unlocked.filter(
         (annotation) => !AnnotationRuleRegistry.isComplete(annotation),
       ).length;
+      toLock.push(...unlocked);
     }
 
-    return { annotationCount, sheetCount, incompleteCount, alreadyLockedCount };
+    // Anything else worth putting right before these are locked — items still
+    // flagged "Sheet revised", say (K-5). Each caution is a class; see
+    // domain/cautions. Only the unlocked ones, for the same reason as above.
+    const cautions = IssueCautionRegistry.cautionsFor(toLock);
+
+    return { annotationCount, sheetCount, incompleteCount, alreadyLockedCount, cautions };
   }
 
   /**
