@@ -87,7 +87,11 @@ export function FlattenExportNotice({ annotationCount, sheetCount, incompleteCou
       )}
       {cautions.map((caution) => (
         <p key={caution.id} className="notice notice-incomplete" data-caution={caution.id}>
-          <strong>{caution.headline}</strong> {caution.detail}
+          {/* One span, so the notice's flex row reads it as one paragraph
+              rather than setting the headline in a column of its own. */}
+          <span>
+            <strong>{caution.headline}</strong> {caution.detail}
+          </span>
         </p>
       ))}
 
