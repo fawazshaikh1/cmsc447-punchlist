@@ -1,0 +1,204 @@
+/* ==========================================================================
+   Fingers, not cursors (SRS 8.3.1)
+   --------------------------------------------------------------------------
+   On a touch screen every control is at least 44 by 44 CSS pixels (--tap),
+   the smallest target Apple's guidelines allow for a finger and what an iPad
+   on site needs, often with work gloves on. The first layout was built to
+   --tap; the sky theme then tightened the bars for the desk, and about half
+   the controls ended up 34 to 40 px: comfortable with a mouse, a near miss
+   with a thumb.
+
+   Only where the main pointer is coarse. A laptop with a mouse keeps the
+   compact layout; an iPad or a phone gets the bigger targets. Nothing here
+   changes what a control does, only how much of the screen answers to it.
+
+   Three layers, in this order:
+   1. A floor for every control, at no specificity at all, so a control that
+      sets a bigger minimum of its own (a tool, a menu item) keeps it.
+   2. The controls a stylesheet sized for the mouse, raised by repeating the
+      selector that shrank them, one step more specific.
+   3. The two things that cannot simply be made taller. A native checkbox
+      ignores padding, so on a touch screen it is redrawn: 44 px to hit, a
+      24 px box to look at. A pin on the drawing is drawn in sheet units and
+      shrinks as the sheet zooms out, so it has a touch ring (PinMarker) that
+      this file switches on.
+   ========================================================================== */
+
+@media (pointer: coarse) {
+  /* --- 1. the floor ---------------------------------------------------------- */
+  :where(
+      button,
+      select,
+      textarea,
+      input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='hidden'], [type='file']),
+      [role='button'],
+      [role='tab'],
+      [role='radio'],
+      [role='menuitem'],
+      [role='menuitemradio']
+    ):where(:not(svg *)) {
+    min-height: var(--tap);
+  }
+
+  /* Icon buttons are as wide as they are tall. Text fields keep their width. */
+  :where(button, [role='button'], [role='tab'], [role='radio'], [role='menuitem'], [role='menuitemradio']):where(
+      :not(svg *)
+    ) {
+    min-width: var(--tap);
+  }
+
+  /* --- 2. sized for the mouse, raised --------------------------------------- */
+  html:root .btn,
+  html:root .modal-actions button,
+  html:root .sheet-nav select,
+  html:root .rail-select,
+  html:root .field input,
+  html:root .field select,
+  html:root .field textarea,
+  html:root .punch-search,
+  html:root .punch-filter-row select,
+  html:root .tasks-toolbar select,
+  html:root .tasks-toolbar input[type='search'],
+  html:root .bulk-bar select,
+  html:root .bulk-bar input,
+  html:root .member-controls select,
+  html:root .session-tab,
+  html:root .app-header .session-menu-button {
+    min-height: var(--tap);
+  }
+
+  html:root .topbar-group .icon-button,
+  html:root .sheet-nav .icon-button,
+  html:root .panel-tab,
+  html:root .inspector-clear,
+  html:root .comment-reply,
+  html:root .punch-clear {
+    min-width: var(--tap);
+    min-height: var(--tap);
+  }
+
+  /* The markup style panel: wide enough for a row of eight 44 px swatches,
+     and on a screen narrower than that the row wraps instead. */
+  html:root .style-panel {
+    width: min(428px, calc(100vw - 16px));
+  }
+
+  html:root .colour-swatch-row {
+    grid-template-columns: repeat(auto-fill, minmax(var(--tap), 1fr));
+  }
+
+  html:root .colour-hex-box {
+    height: auto;
+  }
+
+  /* The brightness slider looks as it did — a 14 px track — but takes a tap
+     across 44 px: the extra is transparent border, which the track's
+     background and inset edge stay inside. */
+  html:root .colour-brightness input[type='range'] {
+    box-sizing: border-box;
+    height: var(--tap);
+    border: solid transparent;
+    border-width: 15px 0;
+    border-radius: 7px / 22px;
+    background-clip: padding-box;
+  }
+
+  html:root .colour-brightness input[type='range']::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+  }
+
+  html:root .colour-brightness input[type='range']::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* --- 3a. checkboxes and radios: 44 px to hit, 24 px to look at ------------ */
+  html:root :is(input[type='checkbox'], input[type='radio']) {
+    appearance: none;
+    -webkit-appearance: none;
+    display: inline-grid;
+    place-content: center;
+    flex: none;
+    width: var(--tap);
+    height: var(--tap);
+    margin: 0;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    vertical-align: middle;
+    cursor: pointer;
+  }
+
+  html:root :is(input[type='checkbox'], input[type='radio'])::before {
+    content: '';
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+    border: 2px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--surface) center / 16px 16px no-repeat;
+  }
+
+  html:root input[type='radio']::before {
+    border-radius: 50%;
+  }
+
+  html:root input[type='checkbox']:checked::before {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.4l3 3 6-6.8' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+
+  html:root input[type='checkbox']:indeterminate::before {
+    border-color: var(--primary);
+    background-color: var(--primary);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8h8' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+
+  html:root input[type='radio']:checked::before {
+    border-color: var(--primary);
+    background: radial-gradient(circle, var(--primary) 0 5px, var(--surface) 5.5px);
+  }
+
+  html:root :is(input[type='checkbox'], input[type='radio']):focus-visible {
+    outline: 3px solid var(--primary-ring);
+    outline-offset: -3px;
+  }
+
+  html:root :is(input[type='checkbox'], input[type='radio']):disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  /* --- 3b. pins: the touch ring, switched on --------------------------------- */
+  html:root .pin-touch-ring {
+    stroke-width: var(--tap);
+    pointer-events: stroke;
+  }
+}
+
+/* On a phone the style panel spans the screen. MarkupStyleControl places it
+   beside its button with an inline `left` worked out for the desktop width,
+   which the wider panel would run off the edge from — and only !important
+   moves an inline position. */
+@media (pointer: coarse) and (max-width: 520px) {
+  html:root .style-panel {
+    left: 8px !important;
+    right: 8px;
+    width: auto;
+  }
+}
+
+/* An iPad in landscape keeps its one-row bar (see sky-theme.css): each button
+   grew by a few pixels, so the sheet picker, which already shortens the
+   sheet's name, gives up the room. */
+@media (pointer: coarse) and (min-width: 1001px) and (max-width: 1180px) {
+  html:root .app-shell .topbar.has-document {
+    --topbar-doc-floor: 360px;
+  }
+
+  html:root .sheet-nav select {
+    max-width: 170px;
+  }
+}
