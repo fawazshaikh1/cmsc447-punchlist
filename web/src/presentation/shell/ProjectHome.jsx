@@ -6,6 +6,7 @@ import { Icon } from '../components/Icon';
 import { DrawingList } from '../library/DrawingList';
 import { MembersDialog } from '../session/MembersDialog';
 import { useSession } from '../session/useSession';
+import { HomeCardRegistry } from './homeCards';
 import { PageHeader } from './PageHeader';
 import { useProjectSummary } from './useProjectSummary';
 
@@ -155,6 +156,10 @@ export function ProjectHome({ onOpenFile, onOpenDrawing, libraryVersion, onLibra
             <Shortcut icon="report" title="Send a punch list report" text="A PDF with locations and photos" onClick={() => onGo('reports')} />
             <Shortcut icon="people" title="People on this project" text="Who is on it, and their roles" onClick={() => setShowPeople(true)} />
           </section>
+
+          {HomeCardRegistry.all().map(({ id, Component }) => (
+            <Component key={id} />
+          ))}
         </div>
       </div>
 

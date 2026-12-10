@@ -109,6 +109,7 @@ registry rather than by a conditional in that consumer:
 | `TaskSortRegistry` | how the Tasks tab can sort | domain | sorts by sheet |
 | `TaskGroupRegistry` | how the Tasks tab can group | domain | one group |
 | `IssueCautionRegistry` | what the issue question raises before it locks a markup (still flagged "Sheet revised") | domain | leaves a caution that throws out — the question must still be asked |
+| `HomeCardRegistry` | which extra cards a project's home page shows (e.g. Delete this project, for admins) | presentation | none — the card returns null when it has nothing to offer |
 
 Twelve sounds like a lot until you notice the alternative: a `switch` in each of
 those consumers, so every new type risks breaking every existing one and
