@@ -6,3 +6,4 @@ export { SheetScope } from './SheetScope';
 export { ProjectRole, PROJECT_ROLES, ROLE_DESCRIPTIONS, isProjectRole } from './ProjectRole';
 export { Project } from './Project';
 export { Member } from './Member';
+export { ProjectDeletion } from './ProjectDeletion';

@@ -1,0 +1,21 @@
+/* The delete card sits last on the home page and stays quiet until it is
+   needed: muted text, one red-outlined button. Scoped to the card so it
+   outranks the theme's `:root .btn`. */
+.home-delete {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+
+.home-delete .muted {
+  margin: 0;
+}
+
+.card.home-delete .home-delete-button {
+  border-color: color-mix(in srgb, var(--status-open) 45%, transparent);
+  color: var(--status-open);
+}
+
+.card.home-delete .home-delete-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--status-open) 8%, transparent);
+}

@@ -73,6 +73,7 @@ func routes() http.Handler {
 	mux.HandleFunc("GET /api/session", handleSession)
 	mux.HandleFunc("GET /api/projects", handleListProjects)
 	mux.HandleFunc("POST /api/projects", handleCreateProject)
+	mux.HandleFunc("DELETE /api/projects/{projectID}", handleDeleteProject)
 	mux.HandleFunc("GET /api/projects/{projectID}/members", handleListMembers)
 	mux.HandleFunc("PUT /api/projects/{projectID}/members", handleSetMember)
 	mux.HandleFunc("DELETE /api/projects/{projectID}/members/{userID}", handleRemoveMember)

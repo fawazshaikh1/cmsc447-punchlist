@@ -40,6 +40,7 @@ import { CryptoIdGenerator } from '../infrastructure/identity/CryptoIdGenerator'
 import { SessionIdentityProvider } from '../infrastructure/identity/SessionIdentityProvider';
 import { HttpAccountRepository } from '../infrastructure/auth/HttpAccountRepository';
 import { HttpProjectRepository } from '../infrastructure/auth/HttpProjectRepository';
+import { HttpProjectRemover } from '../infrastructure/auth/HttpProjectRemover';
 import { HttpDrawingLibrary } from '../infrastructure/library/HttpDrawingLibrary';
 import { HttpSheetNameRepository } from '../infrastructure/sheets/HttpSheetNameRepository';
 import { PdfJsSheetNameDetector } from '../infrastructure/pdf/PdfJsSheetNameDetector';
@@ -236,6 +237,8 @@ export function ServiceContainer({
       // presentation/session knows there is nothing to sign in to.
       accounts: api ? new HttpAccountRepository(api) : null,
       projects: api ? offline.projects(new HttpProjectRepository(api)) : null,
+      // Deleting a whole project — admins only, checked again by the server.
+      projectRemover: api ? new HttpProjectRemover(api) : null,
       // The project's drawings, opened from any device (FR-10). Server mode only.
       library: api ? new HttpDrawingLibrary(api) : null,
       // What each sheet is called — "A-101 · LEVEL 1 FLOOR PLAN" — kept with
